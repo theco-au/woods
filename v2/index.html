@@ -1744,10 +1744,12 @@ function uSummary0(){
   const payInfo=`Cost is each person's Gusto pay (excluding commission) plus employer taxes and health benefits, with weekly pays normalised to calendar months. Gusto stopped at the end of August (payroll moved to VensureHR), so September onwards is estimated at each person's August rate until VensureHR figures are loaded. Break-even ${be.toFixed(2)}× is derived from the LLC's Xero figures for the closed months with payroll. ${esc((u.support||[]).join(' and '))} ${(u.support||[]).length>1?'are':'is'} desk support: their cost counts in the team multiple but they carry no individual target. Temp margin is shown but not counted in the multiple.`;
   return `<div class="kpis">
     <div class="kpi"><div class="lab">Billings${INFO('Permanent fees and temp margin from the North America billing sheet, in US dollars, credited to the recruiter in the month of the start date.')}</div><div class="val"${R('Billings',r=>r.tot,{after:[['Permanent fees',F(perm),'g'],['Temp margin',F(tot-perm)]]})}>${F(tot)}</div><div class="sub">Perm ${F(perm)} · temp ${F(tot-perm)}</div></div>
+    <div class="kpi"><div class="lab">GP to salary (permanent fees)${INFO('Permanent fees ÷ fee-team cost. Break-even '+be.toFixed(2)+'× (fixed; calculated '+((U().mult||{}).calcBE||be).toFixed(2)+'×), target '+(tg||3).toFixed(2)+'×.')}</div><div class="val ${tc.c?(perm/tc.c>=be?'pos':'neg'):''}"${tc.c?CALC('GP to salary (permanent fees)',pn,[['Permanent fees',F(perm)],['÷ Fee-team cost',F(tc.c)],['= Multiple',X(perm/tc.c),'s']].concat(xMult(be,tg||be))):''}>${tc.c?X(perm/tc.c):'—'}</div>
+      <div class="sub"><span${CALC((gap>=0?'Ahead of':'Behind')+' break-even',pn,[['Permanent fees',F(perm)],['Less fee-team cost × '+be.toFixed(2),F(-tc.c*be)],['= '+(gap>=0?'Ahead':'Behind'),SG(gap),'s']])}>B/e ${be.toFixed(2)}× · ${gap>=0?F(gap)+' ahead':F(-gap)+' behind'}</span></div></div>
+    ${indiv?`<div class="kpi ${ctT<0?'neg':''}"><div class="lab">ROGP${INFO('Return on GP: permanent fees less commission paid, cost of employment and the salary-weighted share of the LLC\'s cost of sales and non-payroll overhead, ÷ permanent fees.')}</div><div class="val"${CALC('Return on GP',pn,[['Net profit (contribution after overhead)',F(ctT)],['÷ Permanent fees',F(perm)],['= ROGP',PC(perm?ctT/perm:null),'s']])}>${PC(perm?ctT/perm:null)}</div><div class="sub">Net profit ${F(ctT)} ÷ GP</div></div>`:''}
     <div class="kpi"><div class="lab">Placements</div><div class="val"${R('Placements',r=>r.n,{fmt:CNT,after:[repl?['Free replacements (no fee)',String(repl),'g']:null]})}>${n}</div><div class="sub">Avg fee ${n?F(perm/n):'—'}${repl?' · '+repl+' replacement'+(repl>1?'s':''):''}</div></div>
     <div class="kpi"><div class="lab">Fee-team cost${INFO('Gross pay excluding commission, plus employer taxes and benefits, normalised to calendar months.'+(tc.est?' Months after August are estimated at each person\'s August rate.':''))}</div><div class="val"${indiv?R('Fee-team cost',r=>r.c,{after:[['Gross pay excl. commission',F(rows.reduce((s,r)=>s+r.cg,0)),'g'],['Employer taxes',F(rows.reduce((s,r)=>s+r.ct2,0))],['Benefits',F(rows.reduce((s,r)=>s+r.cb,0))]]}):''}>${F(tc.c)}</div><div class="sub">${indiv?heads+' people':'Team total'}${tc.est?' · est. after Aug':''}</div></div>
-    <div class="kpi"><div class="lab">GP to salary (permanent fees)${INFO('Permanent fees ÷ fee-team cost. Break-even '+be.toFixed(2)+'× = the LLC\'s operating costs ÷ permanent fee margin ÷ fee-team cost.'+(tg?'':' No profit goal is set.'))}</div><div class="val ${tc.c?(perm/tc.c>=be?'pos':'neg'):''}"${tc.c?CALC('GP to salary (permanent fees)',pn,[['Permanent fees',F(perm)],['÷ Fee-team cost',F(tc.c)],['= Multiple',X(perm/tc.c),'s']].concat(xMult(be,tg||be))):''}>${tc.c?X(perm/tc.c):'—'}</div>
-      <div class="sub"><span${CALC((gap>=0?'Ahead of':'Behind')+' break-even',pn,[['Permanent fees',F(perm)],['Less fee-team cost × '+be.toFixed(2),F(-tc.c*be)],['= '+(gap>=0?'Ahead':'Behind'),SG(gap),'s']])}>B/e ${be.toFixed(2)}× · ${gap>=0?F(gap)+' ahead':F(-gap)+' behind'}</span></div></div>
+    
     ${indiv?`<div class="kpi"><div class="lab">Contribution${INFO('Permanent fees less commission paid, cost of employment and a salary-weighted share of the LLC\'s Xero cost of sales and non-payroll overhead.')}</div><div class="val ${ctT>=0?'pos':'neg'}"${R('Contribution',r=>r.ct,{signed:true,sort:'val',after:[['Permanent fees',F(perm),'g'],['Less commission paid',F(-rows.reduce((s,r)=>s+r.cm,0))],['Less cost of employment',F(-rows.reduce((s,r)=>s+r.c,0))],['Less overhead and cost of sales',F(-rows.reduce((s,r)=>s+r.oh,0))]]})}>${F(ctT)}</div><div class="sub">After overhead share</div></div>`:''}
     <div class="kpi"><div class="lab">Not yet received${INFO('Lines marked UNPAID on the billing sheet for this period.')}</div><div class="val ${unpaid?'amb':''}"${unp.length?BD('Not yet received',pn+' · by placement',unp.map(p=>({l:p.client||'Client not named',s:(p.role||'')+' · '+p.rec+' · starts '+p.d,v:p.fee})),{total:unpaid,max:16}):''}>${F(unpaid)}</div><div class="sub">${unp.length} line${unp.length===1?'':'s'}</div></div>
   </div>
@@ -1910,6 +1912,8 @@ function gSummary(){
   const E=(ttl,f,o)=>BD(ttl,pn+' · by entity, A$',rows.map(r=>({l:ENTNM[r.ent],v:f(r)})),Object.assign({total:rows.reduce((s,r)=>s+f(r),0)},o||{}));
   return `<div class="kpis">
     <div class="kpi"><div class="lab">Group billings (GP)${INFO('Permanent fees and billings (GP) across the entities, in A$.'+fxTxt)}</div><div class="val"${E('Group billings (GP)',r=>r.b)}>${F(T.b)}</div><div class="sub">${ents.length} entit${ents.length>1?'ies':'y'}</div></div>
+    <div class="kpi ${T.c?(rows.every(r=>!r.c||r.b/r.c>=r.be)?'':'neg'):''}"><div class="lab">GP to salary${INFO('Billings (GP) ÷ fully loaded salary of the fee teams, all entities in A$. Each entity is still judged against its own break-even: Recruitment '+((rows.find(r=>r.ent==='R')||{}).be||0).toFixed(2)+'×, Search and North America 2.00×; target 3.00×.')}</div><div class="val"${CALC('GP to salary, Woods Group',pn,[['Group billings (GP)',F(T.b)],['÷ Fee-team salary',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']].concat(rows.map(r=>[ENTNM[r.ent],r.c?X(r.b/r.c):'–','g'])))}>${T.c?X(T.b/T.c):'—'}</div><div class="sub">Target 3.00×</div></div>
+    <div class="kpi ${T.ct<0?'neg':''}"><div class="lab">ROGP${INFO('Return on GP: net profit after the salary-weighted overhead allocation ÷ GP, all entities in A$.')}</div><div class="val"${E('Net profit (after overhead)',r=>r.ct,{signed:true,sort:'val',after:[['÷ Group billings (GP)',F(T.b)],['= ROGP',PC(T.b?T.ct/T.b:null),'s']]})}>${PC(T.b?T.ct/T.b:null)}</div><div class="sub">Net profit ${F(T.ct)} ÷ GP</div></div>
     <div class="kpi"><div class="lab">Fee-team cost${INFO('Fully loaded cost of the fee earners in each entity, in A$.')}</div><div class="val"${E('Fee-team cost',r=>r.c)}>${F(T.c)}</div><div class="sub">${rows.some(r=>r.est)?'Includes estimates':'Actual'}</div></div>
     <div class="kpi"><div class="lab">Gap to break-even${INFO('Each entity\'s billings less its cost × its own break-even multiple, added up.')}</div><div class="val ${gapCls(T.b-T.bev)}"${E('Gap to break-even',r=>r.b-r.bev,{signed:true,sort:'val'})}>${T.b-T.bev>=0?'+':''}${F(T.b-T.bev)}</div><div class="sub">Each entity's own multiple</div></div>
     <div class="kpi"><div class="lab">Gap to target${INFO('Each entity\'s billings less its cost × the 3.00× target multiple, added up.')}</div><div class="val ${gapCls(T.b-T.tgt)}"${E('Gap to target',r=>r.b-r.tgt,{signed:true,sort:'val'})}>${T.b-T.tgt>=0?'+':''}${F(T.b-T.tgt)}</div><div class="sub">Target 3.00× for every entity</div></div>
@@ -3519,6 +3523,7 @@ function paint(){
 function shellOnce(){
   if(document.getElementById('rail')) return;
   document.body.classList.add('ws');
+  document.head.insertAdjacentHTML('beforeend','<style>body.ws .kpis.k6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1280px){body.ws .kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){body.ws .kpis.k6{grid-template-columns:1fr 1fr}}</style>');
   const rail=document.createElement('aside'); rail.id='rail'; rail.className='rail'; rail.setAttribute('aria-label','Workspace navigation');
   const wl=document.querySelector('.wlogo'), tl=document.querySelector('header.top .logo');
   rail.innerHTML=`<div class="rbrand">${wl?wl.outerHTML:'<b>WOODS &amp; CO</b>'}</div><div id="railNav"></div><div class="rbottom"><span>Prepared by</span>${tl?tl.outerHTML:'<b>THE CO.</b>'}</div>`;
@@ -3653,16 +3658,22 @@ function ownerHome(){
   const rows=divRows(ENT), T=rows.reduce((t,r)=>{['gp','ppl','np','oh'].forEach(f=>t[f]+=r[f]); return t;},{gp:0,ppl:0,np:0,oh:0});
   const fk=(DATA.fwd||[])[0], fv=fk?fee.reduce((s,d)=>s+(((DATA.fwdBill||{})[d.name]||{})[fk.key]||0),0):0;
   let k1, cards;
+  /* GP to salary and ROGP sit next to billings, as in the original summary (Mat, via Monique, 30 Nov 2026) */
+  const mm=M(), g2s=T.ppl?T.gp/T.ppl:null, rogp=T.gp?T.np/T.gp:null, est=live?' (cost estimated to today)':'';
+  const kG2S=kpi('GP to salary',g2s==null?'–':X(g2s),'Break-even '+mm.be.toFixed(2)+'× · target '+mm.tg.toFixed(2)+'×',g2s==null?'':g2s>=mm.tg?'pos':g2s>=mm.be?'':'neg',
+      CALC('GP to salary',pn+est,[['GP (billings)',F(T.gp)],['÷ Fully loaded salary, fee departments',F(T.ppl)],['= GP to salary',g2s==null?'–':X(g2s),'s'],['Break-even',mm.be.toFixed(2)+'×','g'],['Target',mm.tg.toFixed(2)+'×']]));
+  const kROGP=kpi('ROGP',rogp==null?'–':PC(rogp),'Net profit '+F(T.np)+' ÷ GP',T.np<0?'neg':'',
+      CALC('Return on GP',pn+est,[['GP (billings)',F(T.gp)],['Less salaries, commission and SEEK ads',F(T.np+T.oh-T.gp)],['Less overhead allocation',F(-T.oh)],['= Net profit',F(T.np),'s'],['÷ GP',F(T.gp)],['= ROGP',rogp==null?'–':PC(rogp),'s']]));
   if(live){
     const P=monthPace(fee), dm=DATA.months.find(m=>m.key===DATA.current.key);
-    cards=kpi('Billings to date',F(P.now),'Billings (GP) · '+esc(es),'lead')
+    cards=kpi('Billings to date',F(P.now),'Billings (GP) · '+esc(es),'lead')+kG2S+kROGP
       +kpi('Gap to '+P.word+' to date',F(P.gap),'Against '+F(P.mtd)+' to '+DATA.current.day+' '+dm.label.split(' ')[0].slice(0,3)+' (cost to date × '+(P.g?M().tg:M().be).toFixed(2)+')',P.gap<0?'neg':'pos')
       +kpi('Projected month-end',F(P.proj),'Run rate · '+P.rem+' business day'+(P.rem===1?'':'s')+' left')
       +kpi('Booked '+(fk?fk.label.split(' ')[0]:'next month'),F(fv),'Forward starts on the sales sheet');
     k1=P;
   } else {
     const a=entAgg();
-    cards=kpi('Billings (GP)',F(T.gp),pn,'lead')+kpi('Gap to '+word(),F(a.gap),'Against '+F(a.tgt),a.gap<0?'neg':'pos')+kpi('Net profit',F(T.np),'After overhead allocation',T.np<0?'neg':'')+kpi('ROGP',PC(T.gp?T.np/T.gp:null),'Net profit ÷ GP');
+    cards=kpi('Billings (GP)',F(T.gp),pn,'lead')+kG2S+kROGP+kpi('Gap to '+word(),F(a.gap),'Against '+F(a.tgt),a.gap<0?'neg':'pos')+kpi('Net profit',F(T.np),'After overhead allocation',T.np<0?'neg':'')+kpi('Fee-team salary',F(T.ppl),'Fully loaded'+(live?', to today':''));
   }
   // division performance, by measure
   const M_={gap:{t:'Gap to '+word(),v:r=>r.a.gap,f:F},b:{t:'Billings',v:r=>r.gp,f:F},g2s:{t:'GP to salary',v:r=>r.g2s||0,f:X},np:{t:'Net profit',v:r=>r.np,f:F}}, me=M_[DMEAS]||M_.gap;
@@ -3694,7 +3705,7 @@ function ownerHome(){
   const lowP=pplRows(ENT,'').filter(r=>!r.line&&r.c&&r.g2s!=null&&r.g2s<M().be).length; if(lowP) ag.push({t:lowP+' fee earner'+(lowP===1?' is':'s are')+' below break-even',d:'GP to salary under '+M().be.toFixed(2)+'× for '+pn+'.',a:'ppl',l:'Open people'});
   const agenda=ag.length?panel('Needs a decision','The questions the numbers raise this period. Each opens the report behind it.',`<div class="agenda">${ag.map(x=>`<div class="arow"><div><b>${x.t}</b><span>${x.d}</span></div><a href="#" class="tlink" data-page="${x.a}"${x.ent?` data-ent="${x.ent}"`:''}>${x.l} ›</a></div>`).join('')}</div>`):'';
   const reps=[['trend','Trading trends','Monthly history and run rate'],['comm','Commission','Quarterly targets and outcomes'],['ppl','People','GP, salary and ROGP by person'],['rep:dash','Month-end report','Finished months, P&L, balance sheet, cash']];
-  return `<div class="kpis k4">${cards}</div>
+  return `<div class="kpis k6">${cards}</div>
     <div class="g2">${panel('Division performance',esc(es)+' · '+pn+' · A$',divBody)}${outlook}</div>
     ${closed}${agenda}
     ${panel('Supporting reports','',`<div class="rcards">${reps.map(([id,t,s])=>`<a href="#" class="rcard" data-page="${id}"><b>${t} ↗</b><small>${s}</small></a>`).join('')}</div>`)}`;
