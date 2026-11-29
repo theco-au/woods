@@ -1801,10 +1801,10 @@ function uChecks(){
     const r1=(l,x,cl,be)=>{const s=esc(l), cost=x.pay+x.cm+x.ovh+x.dcos;
       const tB=CALC('Break-even, '+s,'US$',[['Fee-team payroll',F(x.pay)],['Commission paid',F(x.cm)],['Non-payroll overhead (incl. interest)',F(x.ovh)],['Cost of sales',F(x.dcos)],['= Cost to cover',F(cost),'s'],['÷ Fee-team payroll',F(x.pay)],['= Break-even multiple',(be||0).toFixed(2)+'×','s']]);
       return `<tr class="${cl||''}"><td>${l}</td><td>${F(x.pay)}</td><td>${F(x.cm)}</td><td>${F(x.ovh)}</td><td>${F(x.dcos)}</td><td>${F(x.tmp)}</td><td${tB}>${(be||0).toFixed(2)}×</td></tr>`;};
-    const info='Closed months with payroll only (a month closes on the 15th of the following month), up to the last 12. Break-even = (fee-team payroll + commission paid + non-payroll overhead, interest included + cost of sales) ÷ fee-team payroll: the same definition as Recruitment and Search. Temp workers\' pay and employer taxes are left out. The target is fixed at 3.00×.';
+    const info='Closed months with payroll only (a month closes on the 15th of the following month), up to the last 12. Break-even = (fee-team payroll + commission paid + non-payroll overhead, interest included + cost of sales) ÷ fee-team payroll: the same definition as Recruitment and Search. Temp workers\' pay and employer taxes are left out. The calculated figure is shown; a fixed 2.00× is adopted. The target is fixed at 3.00×.';
     return `<section class="blk"><div class="hd"><h2>Break-even multiple${INFO(info)}</h2><div class="rt">Xero (LLC) and Gusto</div></div>
     <div class="tbl"><table><thead><tr><th>Month</th><th>Fee-team payroll</th><th>Commission paid</th><th>Overhead (incl. interest)</th><th>Cost of sales</th><th>Temp pay (left out)</th><th>Break-even</th></tr></thead><tbody>
-    ${Mu.derive.map(x=>r1(esc((U().months.find(m=>m.key===x.m)||{label:x.m}).label),x,'',x.be)).join('')}${r1('Together (adopted, 2 decimals)',Mu.tot,'tot',Mu.BE)}<tr class="sub"><td>Target (fixed)</td><td colspan="5"></td><td>${(Mu.TG||3).toFixed(2)}×</td></tr></tbody></table></div></section>`;})()}`;
+    ${Mu.derive.map(x=>r1(esc((U().months.find(m=>m.key===x.m)||{label:x.m}).label),x,'',x.be)).join('')}${r1('Together'+(Mu.fixed?' (calculated)':' (adopted, 2 decimals)'),Mu.tot,'tot',Mu.calcBE||Mu.BE)}${Mu.fixed?`<tr class="sub"><td>Break-even adopted (fixed)</td><td colspan="5"></td><td>${Mu.fixed.toFixed(2)}×</td></tr>`:''}<tr class="sub"><td>Target (fixed)</td><td colspan="5"></td><td>${(Mu.TG||3).toFixed(2)}×</td></tr></tbody></table></div></section>`;})()}`;
 }
 function paintUSA(){
   const u=U(), e=DATA.ents.U;
@@ -3355,7 +3355,7 @@ function gloPage(){
     ['GP (billings)','Gross profit by person from the Woods & Co sales sheets (read only). The department block a line sits in decides the department, so a person who moves keeps their history where it was billed. Temp (labour hire) GP on the sales sheet counts in its department as the temp desk.'],
     ['Fully loaded salary','Base pay, leave and package allowances plus super, payroll tax and WorkCover. Closed months use FoundU pays normalised to a calendar month; the month in progress uses each person\'s pay rate to today. Commission, bonuses and termination payments are not salary.'],
     ['GP to salary','GP ÷ fully loaded salary. Break-even is '+(mm.be?mm.be.toFixed(2)+'×':'set from Xero')+(goal()?' and the target '+mm.tg.toFixed(2)+'×':'')+'. Green at or above target, amber above break-even, red below.'],
-    ['Break-even multiple','The GP to salary at which net profit is nil: (fee-team salary + commission accrued + SEEK ads + overhead pool) ÷ fee-team salary, over the last 12 closed months. A department billing exactly this multiple shows NP of $0. The target is fixed at 3.00× for every entity.'],
+    ['Break-even multiple','The GP to salary at which net profit is nil: (fee-team salary + commission accrued + SEEK ads + overhead pool) ÷ fee-team salary, over the last 12 closed months. A department billing exactly this multiple shows NP of $0. Search and North America use a fixed 2.00× instead of their calculated figure. The target is fixed at 3.00× for every entity.'],
     ['Direct costs','Fully loaded salaries, commission accrued from the sales sheet and SEEK ads posted by the team.'],
     ['OP (operating profit)','GP less direct costs: what a department or person contributes before overhead.'],
     ['Overhead allocation','Non-payroll operating expenses (interest included) and cost of sales other than SEEK ads and temp (Xero), plus the cost of people with no department and of Senior Leadership, Admin & BD, less recurring other income (Service Income). Shared across the fee departments in proportion to fully loaded salary. Months not yet closed use the average of the last 12 closed months.'],
@@ -3420,7 +3420,8 @@ function deriveTable(ent){
     const tB=CALC('Break-even, '+s,'',[['Fee-team salary',F(x.pay)],['Commission accrued (sales sheet)',F(x.ca)],['SEEK ads',F(x.sk)],['Overhead pool',F(x.pool)],['= Cost to cover',F(cost),'s'],['÷ Fee-team salary',F(x.pay)],['= Break-even multiple',(x.be||0).toFixed(2)+'×','s']]);
     return `<tr class="${cls||''}"><td>${lab}</td><td>${F(x.pay)}</td><td>${F(x.ca)}</td><td>${F(x.sk)}</td><td${tP}>${F(x.pool)}</td><td>${F(x.oth)}</td><td>${x.pay?X(x.pool/x.pay):'–'}</td><td${tB}>${(x.be||0).toFixed(2)}×</td></tr>`;};
   return `<h3 style="font-size:14.5px;color:var(--ink);margin:18px 0 8px">${esc(g)}</h3><div class="tbl"><table><thead><tr><th>Month</th><th>Fee-team salary</th><th>Commission accrued</th><th>SEEK ads</th><th>Overhead pool</th><th>Other income credited</th><th>Pool ÷ salary</th><th>Break-even</th></tr></thead><tbody>
-    ${rows.map(r=>r1(esc(monthLab(r.m)),r,'')).join('')}${t?r1('Rolling '+t.n+' closed months (adopted, 2 decimals)',t,'tot'):''}
+    ${rows.map(r=>r1(esc(monthLab(r.m)),r,'')).join('')}${t?r1('Rolling '+t.n+' closed months'+((dv.fixed||{})[ent]?' (calculated)':' (adopted, 2 decimals)'),t,'tot'):''}
+    ${(dv.fixed||{})[ent]?`<tr class="sub"><td>Break-even adopted (fixed)</td><td colspan="6"></td><td>${dv.fixed[ent].toFixed(2)}×</td></tr>`:''}
     <tr class="sub"><td>Target (fixed for every entity)</td><td colspan="6"></td><td>${(dv.target||3).toFixed(2)}×</td></tr></tbody></table></div>`;
 }
 
