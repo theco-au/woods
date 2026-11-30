@@ -1001,8 +1001,8 @@ function bars(rows,teamRow){
        <div class="track"><div class="base"></div>${seg}
          ${c?`${two?`<div class="bevm" style="left:${Math.min(bev,99.5)}%"></div>`:''}<div class="bench" style="left:${Math.min(tg,99.4)}%"><b>${F(a.tgt)}</b></div>`:''}</div>
        <div class="amt">${F(b)}<small>cost ${F(c)}</small></div>
-       ${sup?`<div class="mx zero">${b?X(a.mult):'—'}<small>${r.agg?'dept payroll':'desk support'}</small></div>`
-       :`<div class="mx ${c?mvc(a.mult):'zero'}">${c?X(a.mult):'—'}<small>${!c?(r.team?'team line':DATA.viewer&&DATA.viewer.level==='summary'?'pay not shown':'no payroll'):(a.gap>=0?'+'+F(a.gap):F(a.gap))}</small></div>`}
+       ${sup?`<div class="mx zero">${b?X(a.mult):'–'}<small>${r.agg?'dept payroll':'desk support'}</small></div>`
+       :`<div class="mx ${c?mvc(a.mult):'zero'}">${c?X(a.mult):'–'}<small>${!c?(r.team?'team line':DATA.viewer&&DATA.viewer.level==='summary'?'pay not shown':'no payroll'):(a.gap>=0?'+'+F(a.gap):F(a.gap))}</small></div>`}
      </div>`}).join('')}</div>`;
 }
 
@@ -1272,7 +1272,7 @@ function scorecard(){
       <td class="${tg>=0?'pos':'neg'}"${D('Gap to '+word(),a=>a.b-(g?a.tgt:a.bev),{signed:true,sort:'val'})}>${F(tg)}</td>
       <td class="${mvc(t.mult)}"${CALC('Multiple, fee departments',pn,[['Billings (GP)',F(t.b)],['÷ Cost',F(t.c)],['= GP to salary',X(t.mult),'s']].concat(xMult(mm.be,mm.tg)))}>${X(t.mult)}</td>
       <td${D('People on payroll',a=>a.heads,{fmt:CNT})}>${t.heads}</td><td${D('People billed',a=>a.billed,{fmt:CNT})}>${t.billed}</td></tr>
-    ${non.map(d=>{const a=deptAgg(d.name);return a.c?`<tr class="sub"><td>${esc(d.label)}${INFO('No billing target. Its cost is inside the operating cost base that the fee departments\' multiple recovers, so a separate target would count it twice.')}</td><td class="mut">—</td>
+    ${non.map(d=>{const a=deptAgg(d.name);return a.c?`<tr class="sub"><td>${esc(d.label)}${INFO('No billing target. Its cost is inside the operating cost base that the fee departments\' multiple recovers, so a separate target would count it twice.')}</td><td class="mut">–</td>
       <td${BD(esc(d.label)+': cost',pn,a.mem.map(e=>({l:e.name,s:e.role||'',v:e.a.c})),{total:a.c})}>${F(a.c)}</td><td colspan="${g?6:5}"></td></tr>`:''}).join('')}
   </tbody></table></div>`;
 }
@@ -1294,11 +1294,11 @@ function quarterSection(){
       <td class="tx mut">${esc(r.q.role)}</td>
       <td${r.q.target?CALC(nm+': quarterly target','Quarter '+qn,[['Role per sales sheet',esc(title(r.q.role))],['Quarterly target',F(r.q.target),'s']]):''}>${r.q.target?F(r.q.target):'<span class="mut">none</span>'}</td>
       <td style="font-weight:700"${BD(nm+': quarter to date','Quarter '+qn,qm.map(k=>({l:mShort(k)+(k===DATA.current.key?' to date':k>DATA.current.key?' (not started)':''),v:r.e.bill[k]||0})),{keepOrder:true,keepZero:true,total:r.qtd})}>${F(r.qtd)}</td>
-      <td class="${p===null?'mut':p>=1?'pos':'neg'}"${p===null?'':CALC(nm+': % of target','Quarter '+qn,[['Quarter to date',F(r.qtd)],['÷ Quarterly target',F(r.q.target)],['= % of target',PCT(p),'s'],['Months started',started.length+' of 3','g']])}>${p===null?'—':(p*100).toFixed(0)+'%'}</td>
-      <td class="${!r.q.target?'mut':still>0?'neg':'pos'}"${r.q.target?CALC(nm+': still to bill','Quarter '+qn,[['Quarterly target',F(r.q.target)],['Less quarter to date',F(-r.qtd)],[still>0?'= Still to bill':'= Over target by',F(Math.abs(still)),'s'],still>0?['Per month left ('+left+')',F(still/left),'g']:null]):''}>${!r.q.target?'—':(still>0?F(still):'+'+F(-still))}</td>
-      <td class="${r.q.comm>0?'pos':'mut'}"${r.q.comm>0?BD(nm+': commission','Quarter '+qn+' · spread by billings in each month',qm.map(k=>({l:mShort(k),v:commAcc(r.e,k)})),{keepOrder:true,total:r.q.comm,note:'Indicative, per the sales sheet. Not in cost.'}):''}>${r.q.noComm?'<span class="mut">no comms</span>':r.q.comm>0?F(r.q.comm):'—'}</td></tr>`}).join('')}
+      <td class="${p===null?'mut':p>=1?'pos':'neg'}"${p===null?'':CALC(nm+': % of target','Quarter '+qn,[['Quarter to date',F(r.qtd)],['÷ Quarterly target',F(r.q.target)],['= % of target',PCT(p),'s'],['Months started',started.length+' of 3','g']])}>${p===null?'–':(p*100).toFixed(0)+'%'}</td>
+      <td class="${!r.q.target?'mut':still>0?'neg':'pos'}"${r.q.target?CALC(nm+': still to bill','Quarter '+qn,[['Quarterly target',F(r.q.target)],['Less quarter to date',F(-r.qtd)],[still>0?'= Still to bill':'= Over target by',F(Math.abs(still)),'s'],still>0?['Per month left ('+left+')',F(still/left),'g']:null]):''}>${!r.q.target?'–':(still>0?F(still):'+'+F(-still))}</td>
+      <td class="${r.q.comm>0?'pos':'mut'}"${r.q.comm>0?BD(nm+': commission','Quarter '+qn+' · spread by billings in each month',qm.map(k=>({l:mShort(k),v:commAcc(r.e,k)})),{keepOrder:true,total:r.q.comm,note:'Indicative, per the sales sheet. Not in cost.'}):''}>${r.q.noComm?'<span class="mut">no comms</span>':r.q.comm>0?F(r.q.comm):'–'}</td></tr>`}).join('')}
     <tr class="tot"><td>Total</td><td></td><td${P('Quarterly targets',r=>r.q.target||0)}>${F(T.t)}</td><td${P('Quarter to date',r=>r.qtd)}>${F(T.b)}</td>
-      <td${T.t?CALC('% of target, everyone','Quarter '+qn,[['Quarter to date',F(T.b)],['÷ Quarterly targets',F(T.t)],['= % of target',PCT(T.b/T.t),'s']]):''}>${T.t?(T.b/T.t*100).toFixed(0)+'%':'—'}</td>
+      <td${T.t?CALC('% of target, everyone','Quarter '+qn,[['Quarter to date',F(T.b)],['÷ Quarterly targets',F(T.t)],['= % of target',PCT(T.b/T.t),'s']]):''}>${T.t?(T.b/T.t*100).toFixed(0)+'%':'–'}</td>
       <td${P('Still to bill',r=>Math.max((r.q.target||0)-r.qtd,0))}>${F(rows.reduce((s,r)=>s+Math.max((r.q.target||0)-r.qtd,0),0))}</td><td${P('Commission (sheet)',r=>r.q.comm||0)}>${F(T.c)}</td></tr>
     </tbody></table></div></section>`;
 }
@@ -1436,13 +1436,13 @@ function trackSection(depts){
     const tW=CALC(n+': per week left',esc(mo.label),[['Still to bill',F(still)],['÷ Weeks left',remW.toFixed(1)+' ('+remDays+' days)'],['= Per week',F(remW?still/remW:0),'s']]);
     const lab=`${cls?n:`<b style="color:var(--ink)">${n}</b>`}${sub?`<br><span class="mut" style="font-size:12px">${esc(sub)}</span>`:''}`;
     if(sup) return `<tr class="${cls||''}"><td>${lab}</td>
-      <td class="mut"${tT}>${F(t)}</td><td class="mut">—</td><td>${b?F(b):'<span class="mut">nil</span>'}</td><td class="mut">—</td><td style="text-align:left">${st(b,t,be,team,true)}</td><td class="mut">—</td><td class="mut">—</td></tr>`;
+      <td class="mut"${tT}>${F(t)}</td><td class="mut">–</td><td>${b?F(b):'<span class="mut">nil</span>'}</td><td class="mut">–</td><td style="text-align:left">${st(b,t,be,team,true)}</td><td class="mut">–</td><td class="mut">–</td></tr>`;
     return `<tr class="${cls||''}"><td>${lab}</td>
       <td${tT}>${F(t)}</td><td class="mut"${tE}>${F(exp)}</td><td${team?'':tB}>${team?'<span class="mut">team</span>':F(b)}</td>
-      <td class="${team?'mut':gap>=0?'pos':'neg'}"${team?'':tG}>${team?'—':(gap>=0?'+'+F(gap):F(gap))}</td>
+      <td class="${team?'mut':gap>=0?'pos':'neg'}"${team?'':tG}>${team?'–':(gap>=0?'+'+F(gap):F(gap))}</td>
       <td style="text-align:left"${team?'':tS}>${st(b,t,be,team)}</td>
-      <td${team?'':tL}>${team?'—':still?F(still):'<span class="pos">Met</span>'}</td>
-      <td class="mut"${team||!still||!remW?'':tW}>${team||!still||!remW?'—':F(still/remW)}</td></tr>`;};
+      <td${team?'':tL}>${team?'–':still?F(still):'<span class="pos">Met</span>'}</td>
+      <td class="mut"${team||!still||!remW?'':tW}>${team||!still||!remW?'–':F(still/remW)}</td></tr>`;};
   let body=''; const all=[];
   depts.forEach(d=>{
     const rows=DATA.emps.filter(e=>e.dept===d.name).map(e=>({e,mc:monthCost(e,k),b:e.bill[k]||0})).filter(r=>r.mc>0||r.b>0)
@@ -1548,7 +1548,7 @@ function deptPage(dn){
     return {
       g:one?CALC(n+': base pay, leave and allowances',pn,[['FoundU base pay, leave and allowances',F2(x.g)],x1&&x1.b==='A'&&x1.n?['Pays in the month',x1.n+' weekly, normalised to '+wk+' weeks']:null,x.est?['Estimated','to day '+c.day+' of '+c.days+(r.rateSrc?' from '+esc(r.rateSrc):'')]:null])
         :byMo(r,'base pay, leave and allowances',k=>pc(r,k,'g'),x.g),
-      s:one?CALC(n+': superannuation',pn,[['Superannuation',F2(x.s)],['As % of base pay',x.g?PCT(x.s/x.g):'—']]):byMo(r,'superannuation',k=>pc(r,k,'s'),x.s),
+      s:one?CALC(n+': superannuation',pn,[['Superannuation',F2(x.s)],['As % of base pay',x.g?PCT(x.s/x.g):'–']]):byMo(r,'superannuation',k=>pc(r,k,'s'),x.s),
       o:CALC(n+': on-costs',pn,[['Payroll tax ('+ptxt+')',F2(x.pt)],['WorkCover ('+wtxt+')',F2(x.wc)],['= On-costs',F2(x.pt+x.wc),'s']]),
       c:CALC(n+': cost of employment',pn,[['Base pay, leave and allowances',F2(x.g)],['Superannuation',F2(x.s)],['Payroll tax',F2(x.pt)],['WorkCover',F2(x.wc)],['= Cost of employment',F2(x.c),'s']]
         .concat(one?[]:[['By month','','h']].concat(ks.map(k=>[mShort(k),F(pc(r,k,'c'))])))),
@@ -1563,7 +1563,7 @@ function deptPage(dn){
   const info='Cost is base pay, leave and package allowances plus super, payroll tax and WorkCover'+(PER!=='CUR'?', with closed months normalised from weekly pays to a calendar month':'')+'. Commission, bonus and termination payments are shown separately and are not in cost.'
     +(d.fee?' Contribution is billings less commission accrued on the sales sheet, cost and a salary-weighted share of non-payroll overhead from Xero, and the SEEK ads posted (job advertising, from the SEEK ad usage report). The 3-month multiple covers the last three closed months.':'');
   const r3T=(()=>{const r=a.mem.map(e=>Object.assign(roll3(e),{n:e.name})).filter(x=>x.c);const c3=r.reduce((s,x)=>s+x.c,0),b3=r.reduce((s,x)=>s+x.b,0);
-    return {v:c3?X(b3/c3):'—',t:c3?CALC(lab+': last 3 closed months',(r[0]?r[0].ks.map(mShort).join(', '):''),[['Billings (GP)',F(b3)],['÷ Cost of employment',F(c3)],['= GP to salary',X(b3/c3),'s']]):''};})();
+    return {v:c3?X(b3/c3):'–',t:c3?CALC(lab+': last 3 closed months',(r[0]?r[0].ks.map(mShort).join(', '):''),[['Billings (GP)',F(b3)],['÷ Cost of employment',F(c3)],['= GP to salary',X(b3/c3),'s']]):''};})();
   return (typeof noteBlock==='function'?noteBlock('dept',dn,'Note: '+d.label):'')+kp+`<section class="blk"><div class="hd"><h2>${lab}</h2><div class="rt">${pn}</div></div>
     ${d.fee?bars(rows,team):''}</section>
     ${d.fee?recruiterLineSection(dn):''}
@@ -1573,17 +1573,17 @@ function deptPage(dn){
       ${d.fee?`<th>Billings</th><th>Break-even</th>${g?'<th>Target</th>':''}<th>Gap</th><th>3-mth ×</th><th>SEEK ads</th><th>Contrib.</th>`:''}</tr></thead><tbody>
     ${rows.map(r=>{const x=r.a, gp=g?x.gap:x.b-x.bev, sup=isSup(r)&&!x.b, r3=roll3(r), C=cells(r);return `<tr><td${TIP(empTip(r))}><b style="color:var(--ink)">${esc(r.name)}</b>${x.est?'<span class="est">est.</span>':''}<br><span class="mut" style="font-size:12px">${esc(r.role||r.type||'')}</span></td>
       <td${C.g}>${F(x.g)}</td><td${C.s}>${F(x.s)}</td><td${C.o}>${F(x.pt+x.wc)}</td><td style="font-weight:700"${C.c}>${F(x.c)}</td>
-      <td class="${x.cm?'':'mut'}"${C.cm}>${x.cm?F(x.cm):'—'}</td>
-      ${d.fee?`<td${C.b}>${x.b?F(x.b):'<span class="mut">nil</span>'}</td><td class="mut"${x.c&&!sup?C.be:''}>${x.c&&!sup?F(x.bev):'—'}</td>${g?`<td${x.c&&!sup?C.tg:''}>${x.c&&!sup?F(x.tgt):'—'}</td>`:''}
-      <td class="${!x.c||sup?'mut':gp>=0?'pos':'neg'}"${x.c?C.gap:''}>${sup?'desk support':!x.c?'—':(gp>=0?'+'+F(gp):F(gp))}</td>
-      <td class="${r3.c&&!sup&&!r.agg?mvc(r3.mult):'mut'}"${C.r3}>${r3.c&&!sup&&!r.agg?X(r3.mult):'—'}</td>
-      <td class="${x.ad?'':'mut'}"${x.ad?BD(esc(r.name)+': SEEK ads posted',pn+' · by month',ks.map(k=>({l:mShort(k),s:((r.adN||{})[k]||0)+' ads',v:(r.ads||{})[k]||0})),{keepOrder:true,total:x.ad,note:'Charged to the person who posted the ad, in the month it was posted.'}):''}>${x.ad?F(x.ad):'—'}</td>
+      <td class="${x.cm?'':'mut'}"${C.cm}>${x.cm?F(x.cm):'–'}</td>
+      ${d.fee?`<td${C.b}>${x.b?F(x.b):'<span class="mut">nil</span>'}</td><td class="mut"${x.c&&!sup?C.be:''}>${x.c&&!sup?F(x.bev):'–'}</td>${g?`<td${x.c&&!sup?C.tg:''}>${x.c&&!sup?F(x.tgt):'–'}</td>`:''}
+      <td class="${!x.c||sup?'mut':gp>=0?'pos':'neg'}"${x.c?C.gap:''}>${sup?'desk support':!x.c?'–':(gp>=0?'+'+F(gp):F(gp))}</td>
+      <td class="${r3.c&&!sup&&!r.agg?mvc(r3.mult):'mut'}"${C.r3}>${r3.c&&!sup&&!r.agg?X(r3.mult):'–'}</td>
+      <td class="${x.ad?'':'mut'}"${x.ad?BD(esc(r.name)+': SEEK ads posted',pn+' · by month',ks.map(k=>({l:mShort(k),s:((r.adN||{})[k]||0)+' ads',v:(r.ads||{})[k]||0})),{keepOrder:true,total:x.ad,note:'Charged to the person who posted the ad, in the month it was posted.'}):''}>${x.ad?F(x.ad):'–'}</td>
       <td class="${x.ct>=0?'pos':'neg'}"${C.ct}>${F(x.ct)}</td>`:''}</tr>`}).join('')}
     ${d.fee&&a.adO?`<tr class="sub"><td>SEEK ads by former staff${INFO('Ads posted by people who are not on the employee map (they left earlier in the year). Charged to the department.')}</td><td colspan="${g?10:9}"></td><td${BD(lab+': SEEK ads by former staff',pn,Object.keys(a.adW).map(w=>({l:w,v:a.adW[w]})),{total:a.adO})}>${F(a.adO)}</td><td></td></tr>`:''}
     ${a.team?`<tr class="sub"><td>Team line in the sales sheet</td><td colspan="5"></td><td${ks.length>1?BD(lab+': team line',pn+' · by month',ks.map(k=>({l:mShort(k),v:(DATA.team[dn]||{})[k]||0})),{keepOrder:true,keepZero:true,total:a.team}):''}>${F(a.team)}</td><td colspan="${g?6:5}"></td></tr>`:''}
-    <tr class="tot"><td>${lab}</td><td${P('base pay, leave and allowances',x=>x.g)}>${F(a.g)}</td><td${P('superannuation',x=>x.s)}>${F(a.s)}</td><td${P('on-costs',x=>x.pt+x.wc)}>${F(a.pt+a.wc)}</td><td${P('cost of employment',x=>x.c)}>${F(a.c)}</td><td${a.cm?P('commission and bonus paid',x=>x.cm):''}>${a.cm?F(a.cm):'—'}</td>
+    <tr class="tot"><td>${lab}</td><td${P('base pay, leave and allowances',x=>x.g)}>${F(a.g)}</td><td${P('superannuation',x=>x.s)}>${F(a.s)}</td><td${P('on-costs',x=>x.pt+x.wc)}>${F(a.pt+a.wc)}</td><td${P('cost of employment',x=>x.c)}>${F(a.c)}</td><td${a.cm?P('commission and bonus paid',x=>x.cm):''}>${a.cm?F(a.cm):'–'}</td>
       ${d.fee?`<td${P('billings (GP)',x=>x.b,{team:true,tot:a.b})}>${F(a.b)}</td><td class="mut"${T.be}>${F(a.bev)}</td>${g?`<td${T.tg}>${F(a.tgt)}</td>`:''}<td class="${a.b-ref>=0?'pos':'neg'}"${T.gap}>${F(a.b-ref)}</td>
-      <td${r3T.t}>${r3T.v}</td><td${a.ad?P('SEEK ads',x=>x.ad,{tot:a.ad,after:[a.adO?['Former staff',F(a.adO),'g']:null,['Ads posted',String(a.adN)]]}):''}>${a.ad?F(a.ad):'—'}</td><td class="${a.ct>=0?'pos':'neg'}"${P('contribution',x=>x.ct,{signed:true,sort:'val',team:true,tot:a.ct})}>${F(a.ct)}</td>`:''}</tr>
+      <td${r3T.t}>${r3T.v}</td><td${a.ad?P('SEEK ads',x=>x.ad,{tot:a.ad,after:[a.adO?['Former staff',F(a.adO),'g']:null,['Ads posted',String(a.adN)]]}):''}>${a.ad?F(a.ad):'–'}</td><td class="${a.ct>=0?'pos':'neg'}"${P('contribution',x=>x.ct,{signed:true,sort:'val',team:true,tot:a.ct})}>${F(a.ct)}</td>`:''}</tr>
     </tbody></table></div></section>`;
 }
 
@@ -1687,8 +1687,8 @@ function uBars(rows){
     return `<div class="row"${TIP(uTip(r))}><div class="who"><div class="nm">${esc(r.name)}${r.est?'<span class="est">est.</span>':''}</div><div class="rl">${r.n} placement${r.n===1?'':'s'}${r.coordN?' · coordinated '+r.coordN:''}</div></div>
     <div class="track"><div class="base"></div>${seg}${c&&!r.sup?`${tg?`<div class="bevm" style="left:${Math.min(bv2,99.5)}%"></div>`:''}<div class="bench" style="left:${Math.min(bev,99.4)}%"><b>${F(c*mk)}</b></div>`:''}</div>
     <div class="amt">${FU(b)}<small>cost ${F(c)}${r.temp?' · temp '+F(r.temp):''}</small></div>
-    ${r.sup?`<div class="mx zero">${b&&c?X(r.mult):'—'}<small>desk support</small></div>`
-    :`<div class="mx ${c?(r.mult>=mk?'ok':r.mult>=be?'mid':'bad'):'zero'}">${c?X(r.mult):'—'}<small>${c?(b-c*mk>=0?'+'+F(b-c*mk):F(b-c*mk)):'no payroll'}</small></div>`}</div>`;}).join('')}</div>`;
+    ${r.sup?`<div class="mx zero">${b&&c?X(r.mult):'–'}<small>desk support</small></div>`
+    :`<div class="mx ${c?(r.mult>=mk?'ok':r.mult>=be?'mid':'bad'):'zero'}">${c?X(r.mult):'–'}<small>${c?(b-c*mk>=0?'+'+F(b-c*mk):F(b-c*mk)):'no payroll'}</small></div>`}</div>`;}).join('')}</div>`;
 }
 /* placements behind a recruiter's month (client and role only; candidate names are never brought in) */
 const uPlaceItems=(n,ks)=>U().place.filter(p=>(n==null||p.rec===n)&&ks.includes(p.m)).map(p=>({l:p.client||'Client not named',s:(p.role||'')+(p.temp?' · temp':p.repl?' · replacement':'')+(n==null?' · '+p.rec:''),v:p.fee||0,f:p.fee?F(p.fee):'nil'}));
@@ -1701,18 +1701,18 @@ function uMonthTable(){
   const byMo=(ttl,f,o)=>BD(ttl+', '+winName(),'By month',WM.map(m=>({l:m.short,v:f(m.key)})),Object.assign({keepOrder:true,keepZero:true,total:all.reduce((s,k)=>s+f(k),0)},o||{}));
   const costBy=k=>u.costTot?'':BD('Fee-team cost, '+uShort(k),'By person',Object.keys(u.cost||{}).map(n=>({l:n,s:uSup(n)?'desk support':'',v:((u.cost[n]||{})[k]||{}).c||0})),{total:tc(k).c,note:tc(k).est?'Estimated at each person\'s August rate.':''});
   return `<div class="tbl cmp"><table><thead><tr><th>Recruiter</th>${WM.map(m=>`<th>${m.short.split(' ')[0]}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-    ${names.map(n=>`<tr><td><b style="color:var(--ink)">${esc(n)}</b></td>${WM.map(m=>{const v=val(n,m.key);return `<td class="${v?'':'mut'}"${v?BD(esc(n)+', '+esc(m.label),'Placements on the billing sheet',uPlaceItems(n,[m.key]),{keepZero:true,total:v}):''}>${v?F(v):'—'}</td>`;}).join('')}<td style="font-weight:700"${byMo(esc(n),k=>val(n,k))}>${F(WM.reduce((s,m)=>s+val(n,m.key),0))}</td></tr>`).join('')}
+    ${names.map(n=>`<tr><td><b style="color:var(--ink)">${esc(n)}</b></td>${WM.map(m=>{const v=val(n,m.key);return `<td class="${v?'':'mut'}"${v?BD(esc(n)+', '+esc(m.label),'Placements on the billing sheet',uPlaceItems(n,[m.key]),{keepZero:true,total:v}):''}>${v?F(v):'–'}</td>`;}).join('')}<td style="font-weight:700"${byMo(esc(n),k=>val(n,k))}>${F(WM.reduce((s,m)=>s+val(n,m.key),0))}</td></tr>`).join('')}
     <tr class="tot"><td>Billing sheet</td>${WM.map(m=>`<td${BD('Billing sheet, '+esc(m.label),'By recruiter',names.map(n=>({l:n,v:val(n,m.key)})),{total:tot(m.key)})}>${F(tot(m.key))}</td>`).join('')}<td${byMo('Billing sheet',tot)}>${F(WM.reduce((s,m)=>s+tot(m.key),0))}</td></tr>
-    <tr class="sub"><td>Fee-team cost</td>${WM.map(m=>{const c=tc(m.key);return `<td${c.c?costBy(m.key):''}>${c.c?F(c.c)+(c.est?'*':''):'—'}</td>`;}).join('')}<td${byMo('Fee-team cost',k=>tc(k).c)}>${F(uTeamCost(all).c)}</td></tr>
+    <tr class="sub"><td>Fee-team cost</td>${WM.map(m=>{const c=tc(m.key);return `<td${c.c?costBy(m.key):''}>${c.c?F(c.c)+(c.est?'*':''):'–'}</td>`;}).join('')}<td${byMo('Fee-team cost',k=>tc(k).c)}>${F(uTeamCost(all).c)}</td></tr>
     ${(()=>{const T=uTeamCost(all), P=all.reduce((s,k)=>s+pm(k),0), cl=(c,x)=>c?(x>=be?'pos':'neg'):'mut';
-      return `<tr class="sub"><td>GP to salary (permanent fees)</td>${WM.map(m=>{const c=tc(m.key).c,x=c?pm(m.key)/c:0;return `<td class="${cl(c,x)}"${c?CALC('Multiple, '+esc(m.label),'',[['Permanent fees',F(pm(m.key))],['÷ Fee-team cost',F(c)],['= GP to salary',x.toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${c?x.toFixed(2)+'×':'—'}</td>`;}).join('')}
-      <td class="${cl(T.c,T.c?P/T.c:0)}"${T.c?CALC('Multiple, '+winName(),'',[['Permanent fees',F(P)],['÷ Fee-team cost',F(T.c)],['= GP to salary',(P/T.c).toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${T.c?(P/T.c).toFixed(2)+'×':'—'}</td></tr>`;})()}
+      return `<tr class="sub"><td>GP to salary (permanent fees)</td>${WM.map(m=>{const c=tc(m.key).c,x=c?pm(m.key)/c:0;return `<td class="${cl(c,x)}"${c?CALC('Multiple, '+esc(m.label),'',[['Permanent fees',F(pm(m.key))],['÷ Fee-team cost',F(c)],['= GP to salary',x.toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${c?x.toFixed(2)+'×':'–'}</td>`;}).join('')}
+      <td class="${cl(T.c,T.c?P/T.c:0)}"${T.c?CALC('Multiple, '+winName(),'',[['Permanent fees',F(P)],['÷ Fee-team cost',F(T.c)],['= GP to salary',(P/T.c).toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${T.c?(P/T.c).toFixed(2)+'×':'–'}</td></tr>`;})()}
     ${XON&&Object.keys(X).length?(()=>{const xf=k=>X[k]?(X[k].fees||0):0, cl=WM.filter(m=>!uOpen(m.key)&&X[m.key]).map(m=>m.key);
       const fT=(k,ttl)=>CALC(ttl+', '+esc(WM.find(m=>m.key===k).label)+(uOpen(k)?' (open)':''),'',[['Recruitment Fees (Xero)',F(xf(k))],['Billing sheet permanent fees',F(pm(k))],['Difference',SG(xf(k)-pm(k))]]);
       const clBy=(ttl,f,signed)=>BD(ttl+', closed months','By month',cl.map(k=>({l:uShort(k),v:f(k)})),{keepOrder:true,keepZero:true,signed,total:cl.reduce((s,k)=>s+f(k),0)});
-      return `<tr class="sub"><td>Xero permanent fees</td>${WM.map(m=>`<td${X[m.key]?fT(m.key,'Permanent fees'):''}>${X[m.key]?F(xf(m.key)):'—'}</td>`).join('')}<td${clBy('Xero permanent fees',xf)}>${F(cl.reduce((s,k)=>s+xf(k),0))}</td></tr>
-    <tr class="sub"><td>Less sheet permanent fees</td>${WM.map(m=>{const d=xf(m.key)-pm(m.key);return `<td class="${!X[m.key]||uOpen(m.key)?'mut':Math.abs(d)<1?'mut':'amb'}"${X[m.key]&&!uOpen(m.key)?fT(m.key,'Xero less billing sheet'):''}>${X[m.key]&&!uOpen(m.key)?F(d):'—'}</td>`;}).join('')}<td${clBy('Xero less billing sheet',k=>xf(k)-pm(k),true)}>${F(cl.reduce((s,k)=>s+xf(k)-pm(k),0))}</td></tr>
-    <tr class="sub"><td>Xero net profit</td>${WM.map(m=>`<td class="${X[m.key]&&!uOpen(m.key)?(X[m.key].np<0?'neg':'pos'):'mut'}"${X[m.key]?xNP('Net profit, '+esc(m.label)+(uOpen(m.key)?' (open)':''),'',X[m.key]):''}>${X[m.key]?F(X[m.key].np)+(uOpen(m.key)?'*':''):'—'}</td>`).join('')}<td${clBy('Xero net profit',k=>X[k].np,true)}>${F(cl.reduce((s,k)=>s+X[k].np,0))}</td></tr>`;})():''}
+      return `<tr class="sub"><td>Xero permanent fees</td>${WM.map(m=>`<td${X[m.key]?fT(m.key,'Permanent fees'):''}>${X[m.key]?F(xf(m.key)):'–'}</td>`).join('')}<td${clBy('Xero permanent fees',xf)}>${F(cl.reduce((s,k)=>s+xf(k),0))}</td></tr>
+    <tr class="sub"><td>Less sheet permanent fees</td>${WM.map(m=>{const d=xf(m.key)-pm(m.key);return `<td class="${!X[m.key]||uOpen(m.key)?'mut':Math.abs(d)<1?'mut':'amb'}"${X[m.key]&&!uOpen(m.key)?fT(m.key,'Xero less billing sheet'):''}>${X[m.key]&&!uOpen(m.key)?F(d):'–'}</td>`;}).join('')}<td${clBy('Xero less billing sheet',k=>xf(k)-pm(k),true)}>${F(cl.reduce((s,k)=>s+xf(k)-pm(k),0))}</td></tr>
+    <tr class="sub"><td>Xero net profit</td>${WM.map(m=>`<td class="${X[m.key]&&!uOpen(m.key)?(X[m.key].np<0?'neg':'pos'):'mut'}"${X[m.key]?xNP('Net profit, '+esc(m.label)+(uOpen(m.key)?' (open)':''),'',X[m.key]):''}>${X[m.key]?F(X[m.key].np)+(uOpen(m.key)?'*':''):'–'}</td>`).join('')}<td${clBy('Xero net profit',k=>X[k].np,true)}>${F(cl.reduce((s,k)=>s+X[k].np,0))}</td></tr>`;})():''}
   </tbody></table></div>`;
 }
 function uXero(){
@@ -1744,10 +1744,10 @@ function uSummary0(){
   const payInfo=`Cost is each person's Gusto pay (excluding commission) plus employer taxes and health benefits, with weekly pays normalised to calendar months. Gusto stopped at the end of August (payroll moved to VensureHR), so September onwards is estimated at each person's August rate until VensureHR figures are loaded. Break-even ${be.toFixed(2)}× is derived from the LLC's Xero figures for the closed months with payroll. ${esc((u.support||[]).join(' and '))} ${(u.support||[]).length>1?'are':'is'} desk support: their cost counts in the team multiple but they carry no individual target. Temp margin is shown but not counted in the multiple.`;
   return `<div class="kpis">
     <div class="kpi"><div class="lab">Billings${INFO('Permanent fees and temp margin from the North America billing sheet, in US dollars, credited to the recruiter in the month of the start date.')}</div><div class="val"${R('Billings',r=>r.tot,{after:[['Permanent fees',F(perm),'g'],['Temp margin',F(tot-perm)]]})}>${F(tot)}</div><div class="sub">Perm ${F(perm)} · temp ${F(tot-perm)}</div></div>
-    <div class="kpi"><div class="lab">GP to salary (permanent fees)${INFO('Permanent fees ÷ fee-team cost. Break-even '+be.toFixed(2)+'× from the LLC\'s Xero file and payroll, target '+(tg||2).toFixed(2)+'×.')}</div><div class="val ${tc.c?(perm/tc.c>=be?'pos':'neg'):''}"${tc.c?CALC('GP to salary (permanent fees)',pn,[['Permanent fees',F(perm)],['÷ Fee-team cost',F(tc.c)],['= Multiple',X(perm/tc.c),'s']].concat(xMult(be,tg||be))):''}>${tc.c?X(perm/tc.c):'—'}</div>
+    <div class="kpi"><div class="lab">GP to salary (permanent fees)${INFO('Permanent fees ÷ fee-team cost. Break-even '+be.toFixed(2)+'× from the LLC\'s Xero file and payroll, target '+(tg||2).toFixed(2)+'×.')}</div><div class="val ${tc.c?(perm/tc.c>=be?'pos':'neg'):''}"${tc.c?CALC('GP to salary (permanent fees)',pn,[['Permanent fees',F(perm)],['÷ Fee-team cost',F(tc.c)],['= Multiple',X(perm/tc.c),'s']].concat(xMult(be,tg||be))):''}>${tc.c?X(perm/tc.c):'–'}</div>
       <div class="sub"><span${CALC((gap>=0?'Ahead of':'Behind')+' break-even',pn,[['Permanent fees',F(perm)],['Less fee-team cost × '+be.toFixed(2),F(-tc.c*be)],['= '+(gap>=0?'Ahead':'Behind'),SG(gap),'s']])}>B/e ${be.toFixed(2)}× · ${gap>=0?F(gap)+' ahead':F(-gap)+' behind'}</span></div></div>
     ${indiv?`<div class="kpi ${ctT<0?'neg':''}"><div class="lab">ROGP${INFO('Return on GP: permanent fees less commission paid, cost of employment and the salary-weighted share of the LLC\'s cost of sales and non-payroll overhead, ÷ permanent fees.')}</div><div class="val"${CALC('Return on GP',pn,[['Net profit (contribution after overhead)',F(ctT)],['÷ Permanent fees',F(perm)],['= ROGP',PC(perm?ctT/perm:null),'s']])}>${PC(perm?ctT/perm:null)}</div><div class="sub">Net profit ${F(ctT)} ÷ GP</div></div>`:''}
-    <div class="kpi"><div class="lab">Placements</div><div class="val"${R('Placements',r=>r.n,{fmt:CNT,after:[repl?['Free replacements (no fee)',String(repl),'g']:null]})}>${n}</div><div class="sub">Avg fee ${n?F(perm/n):'—'}${repl?' · '+repl+' replacement'+(repl>1?'s':''):''}</div></div>
+    <div class="kpi"><div class="lab">Placements</div><div class="val"${R('Placements',r=>r.n,{fmt:CNT,after:[repl?['Free replacements (no fee)',String(repl),'g']:null]})}>${n}</div><div class="sub">Avg fee ${n?F(perm/n):'–'}${repl?' · '+repl+' replacement'+(repl>1?'s':''):''}</div></div>
     <div class="kpi"><div class="lab">Fee-team cost${INFO('Gross pay excluding commission, plus employer taxes and benefits, normalised to calendar months.'+(tc.est?' Months after August are estimated at each person\'s August rate.':''))}</div><div class="val"${indiv?R('Fee-team cost',r=>r.c,{after:[['Gross pay excl. commission',F(rows.reduce((s,r)=>s+r.cg,0)),'g'],['Employer taxes',F(rows.reduce((s,r)=>s+r.ct2,0))],['Benefits',F(rows.reduce((s,r)=>s+r.cb,0))]]}):''}>${F(tc.c)}</div><div class="sub">${indiv?heads+' people':'Team total'}${tc.est?' · est. after Aug':''}</div></div>
     
     ${indiv?`<div class="kpi"><div class="lab">Contribution${INFO('Permanent fees less commission paid, cost of employment and a salary-weighted share of the LLC\'s Xero cost of sales and non-payroll overhead.')}</div><div class="val ${ctT>=0?'pos':'neg'}"${R('Contribution',r=>r.ct,{signed:true,sort:'val',after:[['Permanent fees',F(perm),'g'],['Less commission paid',F(-rows.reduce((s,r)=>s+r.cm,0))],['Less cost of employment',F(-rows.reduce((s,r)=>s+r.c,0))],['Less overhead and cost of sales',F(-rows.reduce((s,r)=>s+r.oh,0))]]})}>${F(ctT)}</div><div class="sub">After overhead share</div></div>`:''}
@@ -1769,15 +1769,15 @@ function uCostTable(rows){
     <div class="tbl cmp"><table><thead><tr><th>Name</th><th>Perm fees</th><th>Temp margin</th><th>Cost</th><th>Comm. paid</th><th>Overhead</th><th>Contrib.</th><th>Multiple</th><th>Gap to ${uTG()?'target':'break-even'}</th></tr></thead><tbody>
     ${rows.map(r=>{const n=esc(r.name), gp=r.perm-r.c*mk;return `<tr><td${TIP(uTip(r))}><b style="color:var(--ink)">${n}</b>${r.est?'<span class="est">est.</span>':''}${r.sup?'<br><span class="mut" style="font-size:12px">Desk support</span>':''}</td>
       <td${r.perm?(one?BD(n+': permanent fees',pn,uPlaceItems(r.name,ks).filter(x=>!/ temp/.test(x.s)),{keepZero:true,total:r.perm}):byMo(r,'permanent fees',k=>rec(r.name).perm[k]||0,r.perm)):''}>${r.perm?F(r.perm):'<span class="mut">nil</span>'}</td>
-      <td class="${r.temp?'':'mut'}"${r.temp&&!one?byMo(r,'temp margin',k=>rec(r.name).temp[k]||0,r.temp):''}>${r.temp?F(r.temp):'—'}</td>
+      <td class="${r.temp?'':'mut'}"${r.temp&&!one?byMo(r,'temp margin',k=>rec(r.name).temp[k]||0,r.temp):''}>${r.temp?F(r.temp):'–'}</td>
       <td${r.c?CALC(n+': cost of employment',pn,[['Gross pay excl. commission',F(r.cg)],['Employer taxes',F(r.ct2)],['Benefits',F(r.cb)],['= Cost of employment',F(r.c),'s']].concat(one?[]:[['By month','','h']].concat(ks.map(k=>[uShort(k)+(cst(r.name,k).src==='E'?' (est.)':''),F(cst(r.name,k).c||0)])))):''}>${F(r.c)}</td>
-      <td class="${r.cm?'':'mut'}"${r.cm&&!one?byMo(r,'commission paid',k=>cst(r.name,k).cm||0,r.cm):''}>${r.cm?F(r.cm):'—'}</td>
+      <td class="${r.cm?'':'mut'}"${r.cm&&!one?byMo(r,'commission paid',k=>cst(r.name,k).cm||0,r.cm):''}>${r.cm?F(r.cm):'–'}</td>
       <td${r.oh?BD(n+': share of overhead and cost of sales',pn+' · by salary, by month',ks.map(k=>({l:uShort(k)+(k>((u.closedTo)||'')?' (carried)':''),v:ohU(r.name,k)})),{keepOrder:true,total:r.oh,note:'Xero cost of sales and non-payroll overhead ÷ people on payroll. Months not yet closed carry the last closed month.'}):''}>${F(r.oh)}</td>
       <td class="${r.ct>=0?'pos':'neg'}"${CALC(n+': contribution',pn,[['Permanent fees',F(r.perm)],['Less commission paid',F(-r.cm)],['Less cost of employment',F(-r.c)],['Less overhead and cost of sales',F(-r.oh)],['= Contribution',SG(r.ct),'s']])}>${F(r.ct)}</td>
-      <td class="${r.sup||!r.c?'mut':r.mult>=mk?'pos':'neg'}"${r.c?CALC(n+': multiple',pn,[['Permanent fees',F(r.perm)],['÷ Cost of employment',F(r.c)],['= GP to salary',X(r.mult),'s']].concat(xMult(be,uTG()||be))):''}>${r.c?X(r.mult):'—'}</td>
-      <td class="${r.sup||!r.c?'mut':gp>=0?'pos':'neg'}"${!r.sup&&r.c?CALC(n+': gap to '+(uTG()?'target':'break-even'),pn,[['Permanent fees',F(r.perm)],['Less cost × '+mk.toFixed(2),F(-r.c*mk)],['= Gap',SG(gp),'s']]):''}>${r.sup?'desk support':r.c?F(gp):'—'}</td></tr>`}).join('')}
+      <td class="${r.sup||!r.c?'mut':r.mult>=mk?'pos':'neg'}"${r.c?CALC(n+': multiple',pn,[['Permanent fees',F(r.perm)],['÷ Cost of employment',F(r.c)],['= GP to salary',X(r.mult),'s']].concat(xMult(be,uTG()||be))):''}>${r.c?X(r.mult):'–'}</td>
+      <td class="${r.sup||!r.c?'mut':gp>=0?'pos':'neg'}"${!r.sup&&r.c?CALC(n+': gap to '+(uTG()?'target':'break-even'),pn,[['Permanent fees',F(r.perm)],['Less cost × '+mk.toFixed(2),F(-r.c*mk)],['= Gap',SG(gp),'s']]):''}>${r.sup?'desk support':r.c?F(gp):'–'}</td></tr>`}).join('')}
     <tr class="tot"><td>North America</td><td${P('Permanent fees',r=>r.perm)}>${F(T.p)}</td><td${P('Temp margin',r=>r.temp)}>${F(T.t)}</td><td${P('Cost of employment',r=>r.c)}>${F(T.c)}</td><td${P('Commission paid',r=>r.cm)}>${F(T.cm)}</td><td${P('Overhead and cost of sales',r=>r.oh)}>${F(T.oh)}</td><td${P('Contribution',r=>r.ct,{signed:true,sort:'val'})}>${F(T.ct)}</td>
-      <td${T.c?CALC('Multiple, North America',pn,[['Permanent fees',F(T.p)],['÷ Cost of employment',F(T.c)],['= GP to salary',X(T.p/T.c),'s']]):''}>${T.c?X(T.p/T.c):'—'}</td><td${P('Gap',r=>r.perm-r.c*mk,{signed:true,sort:'val'})}>${F(T.p-T.c*mk)}</td></tr></tbody></table></div></section>`;
+      <td${T.c?CALC('Multiple, North America',pn,[['Permanent fees',F(T.p)],['÷ Cost of employment',F(T.c)],['= GP to salary',X(T.p/T.c),'s']]):''}>${T.c?X(T.p/T.c):'–'}</td><td${P('Gap',r=>r.perm-r.c*mk,{signed:true,sort:'val'})}>${F(T.p-T.c*mk)}</td></tr></tbody></table></div></section>`;
 }
 function uPlacements(){
   const u=U(), ks=uMonths(), pl=u.place.filter(p=>ks.includes(p.m)).slice().sort((a,b)=>a.d<b.d?1:-1), pn=esc(uPerName());
@@ -1786,7 +1786,7 @@ function uPlacements(){
   return `<section class="blk"><div class="hd"><h2>Placements, ${pn}${INFO('From the billing sheet\'s Confirmed tab. Candidate names are not brought into the dashboard.')}</h2><div class="rt">${pl.length} lines</div></div>
     <div class="tbl"><table><thead><tr><th>Start</th><th>Recruiter</th><th>Coordinator</th><th>Client</th><th>Role</th><th>Fee</th><th>Type</th><th>Received</th></tr></thead><tbody>
     ${pl.length?pl.map(p=>`<tr><td>${dt(p.d)}</td><td class="tx">${esc(p.rec)}</td><td class="tx mut">${esc(p.coord||'')}</td><td class="tx">${esc(p.client)}</td><td class="tx">${esc(p.role)}${p.note?INFO(esc(p.note)):''}</td>
-      <td>${p.fee?F(p.fee):'<span class="mut">nil</span>'}</td><td class="tx mut">${p.temp?'Temp':p.repl?'Replacement':'Perm'}</td><td class="tx ${p.paid?'pos':p.fee?'neg':'mut'}">${p.paid?'Paid':p.fee?'Unpaid':'—'}</td></tr>`).join('')
+      <td>${p.fee?F(p.fee):'<span class="mut">nil</span>'}</td><td class="tx mut">${p.temp?'Temp':p.repl?'Replacement':'Perm'}</td><td class="tx ${p.paid?'pos':p.fee?'neg':'mut'}">${p.paid?'Paid':p.fee?'Unpaid':'–'}</td></tr>`).join('')
       :'<tr><td colspan="8" class="mut">None</td></tr>'}
     <tr class="tot"><td>Total</td><td colspan="4"></td><td${BD('Placement fees',pn+' · by recruiter',byRec,{total:pl.reduce((s,p)=>s+p.fee,0),after:[['Paid',F(pl.filter(p=>p.paid).reduce((s,p)=>s+p.fee,0)),'g'],['Unpaid',F(pl.filter(p=>!p.paid).reduce((s,p)=>s+p.fee,0))]]})}>${F(pl.reduce((s,p)=>s+p.fee,0))}</td><td colspan="2"></td></tr></tbody></table></div></section>`;
 }
@@ -1912,18 +1912,18 @@ function gSummary(){
   const E=(ttl,f,o)=>BD(ttl,pn+' · by entity, A$',rows.map(r=>({l:ENTNM[r.ent],v:f(r)})),Object.assign({total:rows.reduce((s,r)=>s+f(r),0)},o||{}));
   return `<div class="kpis">
     <div class="kpi"><div class="lab">Group billings (GP)${INFO('Permanent fees and billings (GP) across the entities, in A$.'+fxTxt)}</div><div class="val"${E('Group billings (GP)',r=>r.b)}>${F(T.b)}</div><div class="sub">${ents.length} entit${ents.length>1?'ies':'y'}</div></div>
-    <div class="kpi ${T.c?(rows.every(r=>!r.c||r.b/r.c>=r.be)?'':'neg'):''}"><div class="lab">GP to salary${INFO('Billings (GP) ÷ fully loaded salary of the fee teams, all entities in A$. Each entity is still judged against its own break-even and target: '+rows.map(r=>ENTNM[r.ent]+' '+r.be.toFixed(2)+'× / '+r.tg.toFixed(2)+'×').join(', ')+'.')}</div><div class="val"${CALC('GP to salary, Woods Group',pn,[['Group billings (GP)',F(T.b)],['÷ Fee-team salary',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']].concat(rows.map(r=>[ENTNM[r.ent],r.c?X(r.b/r.c):'–','g'])))}>${T.c?X(T.b/T.c):'—'}</div><div class="sub">Blended target ${T.c?X(T.tgt/T.c):'—'}</div></div>
+    <div class="kpi ${T.c?(rows.every(r=>!r.c||r.b/r.c>=r.be)?'':'neg'):''}"><div class="lab">GP to salary${INFO('Billings (GP) ÷ fully loaded salary of the fee teams, all entities in A$. Each entity is still judged against its own break-even and target: '+rows.map(r=>ENTNM[r.ent]+' '+r.be.toFixed(2)+'× / '+r.tg.toFixed(2)+'×').join(', ')+'.')}</div><div class="val"${CALC('GP to salary, Woods Group',pn,[['Group billings (GP)',F(T.b)],['÷ Fee-team salary',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']].concat(rows.map(r=>[ENTNM[r.ent],r.c?X(r.b/r.c):'–','g'])))}>${T.c?X(T.b/T.c):'–'}</div><div class="sub">Blended target ${T.c?X(T.tgt/T.c):'–'}</div></div>
     <div class="kpi ${T.ct<0?'neg':''}"><div class="lab">ROGP${INFO('Return on GP: net profit after the salary-weighted overhead allocation ÷ GP, all entities in A$.')}</div><div class="val"${E('Net profit (after overhead)',r=>r.ct,{signed:true,sort:'val',after:[['÷ Group billings (GP)',F(T.b)],['= ROGP',PC(T.b?T.ct/T.b:null),'s']]})}>${PC(T.b?T.ct/T.b:null)}</div><div class="sub">Net profit ${F(T.ct)} ÷ GP</div></div>
     <div class="kpi"><div class="lab">Fee-team cost${INFO('Fully loaded cost of the fee earners in each entity, in A$.')}</div><div class="val"${E('Fee-team cost',r=>r.c)}>${F(T.c)}</div><div class="sub">${rows.some(r=>r.est)?'Includes estimates':'Actual'}</div></div>
     <div class="kpi"><div class="lab">Gap to break-even${INFO('Each entity\'s billings less its cost × its own break-even multiple, added up.')}</div><div class="val ${gapCls(T.b-T.bev)}"${E('Gap to break-even',r=>r.b-r.bev,{signed:true,sort:'val'})}>${T.b-T.bev>=0?'+':''}${F(T.b-T.bev)}</div><div class="sub">Each entity's own multiple</div></div>
     <div class="kpi"><div class="lab">Gap to target${INFO('Each entity\'s billings less its cost × its own target multiple (Recruitment 3.00×, Search and North America 2.00×), added up.')}</div><div class="val ${gapCls(T.b-T.tgt)}"${E('Gap to target',r=>r.b-r.tgt,{signed:true,sort:'val'})}>${T.b-T.tgt>=0?'+':''}${F(T.b-T.tgt)}</div><div class="sub">Targets: Recruitment 3.00×, others 2.00×</div></div>
     <div class="kpi"><div class="lab">Contribution${INFO('Billings less commission, cost of employment, a salary-weighted share of overhead and SEEK ads posted, in each entity.')}</div><div class="val ${gapCls(T.ct)}"${E('Contribution',r=>r.ct,{signed:true,sort:'val'})}>${F(T.ct)}</div><div class="sub">After overhead share</div></div>
-    <div class="kpi"><div class="lab">Xero net profit${INFO('Unreviewed Xero net profit for closed months only. A month counts as closed from the 15th of the following month.')}</div><div class="val ${gapCls(T.xnp)}"${xks.length?E('Xero net profit',r=>r.xnp,{signed:true,sort:'val'}):''}>${xks.length?F(T.xnp):'—'}</div><div class="sub">${xks.length?'Closed: '+xks.map(lab).join(', '):'No closed month yet'}</div></div>
+    <div class="kpi"><div class="lab">Xero net profit${INFO('Unreviewed Xero net profit for closed months only. A month counts as closed from the 15th of the following month.')}</div><div class="val ${gapCls(T.xnp)}"${xks.length?E('Xero net profit',r=>r.xnp,{signed:true,sort:'val'}):''}>${xks.length?F(T.xnp):'–'}</div><div class="sub">${xks.length?'Closed: '+xks.map(lab).join(', '):'No closed month yet'}</div></div>
   </div>
   <section class="blk"><div class="hd"><h2>Entities, ${pn}${INFO('Each entity is measured against its own multiples, then added up.'+fxTxt+' A month counts as closed from the 15th of the following month.')}</h2><div class="rt">A$</div></div>
     <div class="tbl"><table><thead><tr><th>Entity</th><th>Billings</th><th>Fee-team cost</th><th>Multiple</th><th>Gap to break-even</th><th>Gap to target</th><th>Contribution</th><th>Xero NP (closed)</th></tr></thead><tbody>
-    ${rows.map(r=>{const G=gTips(r,pn);return `<tr><td><b style="color:var(--ink)">${ENTNM[r.ent]}</b>${r.est?'<span class="est">est.</span>':''}</td><td${G.b}>${F(r.b)}</td><td${G.c}>${F(r.c)}</td><td class="${r.c?(r.b/r.c>=r.tg?'pos':r.b/r.c>=r.be?'amb':'neg'):'mut'}"${G.m}><b>${r.c?X(r.b/r.c):'—'}</b><br><span class="mut" style="font-size:11px">b/e ${r.be.toFixed(2)}×${r.tg>r.be+1e-9?' · target '+r.tg.toFixed(2)+'×':''}</span></td><td class="${gapCls(r.b-r.bev)}"${G.gb}>${F(r.b-r.bev)}</td><td class="${gapCls(r.b-r.tgt)}"${G.gt}>${F(r.b-r.tgt)}</td><td class="${gapCls(r.ct)}"${G.ct}>${F(r.ct)}</td><td class="${r.xks.length?gapCls(r.xnp):'mut'}"${G.x}>${r.xks.length?F(r.xnp):'—'}</td></tr>`;}).join('')}
-    <tr class="tot"><td>Woods Group</td><td${E('Billings',r=>r.b)}>${F(T.b)}</td><td${E('Fee-team cost',r=>r.c)}>${F(T.c)}</td><td${CALC('Multiple, Woods Group',pn,[['Billings',F(T.b)],['÷ Fee-team cost',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']])}>${T.c?X(T.b/T.c):'—'}</td><td${E('Gap to break-even',r=>r.b-r.bev,{signed:true,sort:'val'})}>${F(T.b-T.bev)}</td><td${E('Gap to target',r=>r.b-r.tgt,{signed:true,sort:'val'})}>${F(T.b-T.tgt)}</td><td${E('Contribution',r=>r.ct,{signed:true,sort:'val'})}>${F(T.ct)}</td><td${xks.length?E('Xero net profit',r=>r.xnp,{signed:true,sort:'val'}):''}>${xks.length?F(T.xnp):'—'}</td></tr>
+    ${rows.map(r=>{const G=gTips(r,pn);return `<tr><td><b style="color:var(--ink)">${ENTNM[r.ent]}</b>${r.est?'<span class="est">est.</span>':''}</td><td${G.b}>${F(r.b)}</td><td${G.c}>${F(r.c)}</td><td class="${r.c?(r.b/r.c>=r.tg?'pos':r.b/r.c>=r.be?'amb':'neg'):'mut'}"${G.m}><b>${r.c?X(r.b/r.c):'–'}</b><br><span class="mut" style="font-size:11px">b/e ${r.be.toFixed(2)}×${r.tg>r.be+1e-9?' · target '+r.tg.toFixed(2)+'×':''}</span></td><td class="${gapCls(r.b-r.bev)}"${G.gb}>${F(r.b-r.bev)}</td><td class="${gapCls(r.b-r.tgt)}"${G.gt}>${F(r.b-r.tgt)}</td><td class="${gapCls(r.ct)}"${G.ct}>${F(r.ct)}</td><td class="${r.xks.length?gapCls(r.xnp):'mut'}"${G.x}>${r.xks.length?F(r.xnp):'–'}</td></tr>`;}).join('')}
+    <tr class="tot"><td>Woods Group</td><td${E('Billings',r=>r.b)}>${F(T.b)}</td><td${E('Fee-team cost',r=>r.c)}>${F(T.c)}</td><td${CALC('Multiple, Woods Group',pn,[['Billings',F(T.b)],['÷ Fee-team cost',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']])}>${T.c?X(T.b/T.c):'–'}</td><td${E('Gap to break-even',r=>r.b-r.bev,{signed:true,sort:'val'})}>${F(T.b-T.bev)}</td><td${E('Gap to target',r=>r.b-r.tgt,{signed:true,sort:'val'})}>${F(T.b-T.tgt)}</td><td${E('Contribution',r=>r.ct,{signed:true,sort:'val'})}>${F(T.ct)}</td><td${xks.length?E('Xero net profit',r=>r.xnp,{signed:true,sort:'val'}):''}>${xks.length?F(T.xnp):'–'}</td></tr>
     </tbody></table></div></section>
   ${deptLineSection(['R','S'],' Recruitment and W&amp;Co Search departments together, in A$.')}
   ${deptShareSection(['R','S'])}
@@ -1954,7 +1954,7 @@ function gMonthTable(ents){
       tR:r?CALC('AUD/USD, '+lab,'RBA F11.1',[['Monthly average of daily 4pm rates',r.toFixed(4)],['US$1 in A$',(1/r).toFixed(4)]]):''});});
   PER=save;
   return `<div class="tbl cmp"><table><thead><tr><th>Month</th>${ents.map(e=>`<th>${nm[e]}</th>`).join('')}<th>Group billings</th><th>Fee-team cost</th><th>Multiple</th><th>Gap to break-even</th><th>Xero net profit</th>${hasUS()?'<th>AUD/USD</th>':''}</tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${r.m.label}${r.m.key===DATA.current.key?' <span class="mut">(to date)</span>':''}</td>${r.e.map((x,i)=>`<td${r.tE[i]}>${F(x.b)}</td>`).join('')}<td style="font-weight:700"${r.tB}>${F(r.b)}</td><td${r.tC}>${F(r.c)}${r.e.some(x=>x.est)?'*':''}</td><td${r.tM}>${r.c?X(r.b/r.c):'—'}</td><td class="${r.g>=0?'pos':'neg'}"${r.tG}>${F(r.g)}</td><td class="${r.op?'mut':r.np>=0?'pos':'neg'}"${r.tN}>${r.op?'not closed':F(r.np)}</td>${hasUS()?`<td class="mut"${r.tR}>${r.r?r.r.toFixed(4):'—'}</td>`:''}</tr>`).join('')}
+    ${rows.map(r=>`<tr><td>${r.m.label}${r.m.key===DATA.current.key?' <span class="mut">(to date)</span>':''}</td>${r.e.map((x,i)=>`<td${r.tE[i]}>${F(x.b)}</td>`).join('')}<td style="font-weight:700"${r.tB}>${F(r.b)}</td><td${r.tC}>${F(r.c)}${r.e.some(x=>x.est)?'*':''}</td><td${r.tM}>${r.c?X(r.b/r.c):'–'}</td><td class="${r.g>=0?'pos':'neg'}"${r.tG}>${F(r.g)}</td><td class="${r.op?'mut':r.np>=0?'pos':'neg'}"${r.tN}>${r.op?'not closed':F(r.np)}</td>${hasUS()?`<td class="mut"${r.tR}>${r.r?r.r.toFixed(4):'–'}</td>`:''}</tr>`).join('')}
     </tbody></table></div>`;
 }
 function paintGroup(){
@@ -2487,7 +2487,7 @@ function mixOvhSection(yk,ks,on){
 function tempSectionWrap(h){ return h+tempSection(); }
 function tempSection(){
   if(rUS()||ENT==='S') return '';
-  const TR=/temp|contract|labour hire/i, yk=rYear(), ks=rKs();
+  const TR=/temp|contract|labour hire/i, yk=winFlat(), ks=rKs();
   const M=yk.map(k=>{const s=GRP()?plConsSum([k]):plSum(ENT,[k]); if(!s.n||s.noLines) return null; const r=Object.keys(s.L.rev).filter(l=>TR.test(l)).reduce((t,l)=>t+s.L.rev[l],0), c=Object.keys(s.L.cos).filter(l=>TR.test(l)).reduce((t,l)=>t+s.L.cos[l],0); return {k,r,g:r-c};}).filter(Boolean);
   if(!M.some(x=>x.r)) return '';
   const it=f=>M.map(x=>({l:kShort(x.k).slice(0,3),on:ks.includes(x.k),vs:[f(x)],tip:CALC('Temp, '+kLong(x.k),'',[['Temp revenue',F(x.r)],['Temp gross profit',F(x.g)],['Margin',x.r?PCT(x.g/x.r):'–']])}));
@@ -2843,9 +2843,9 @@ function cfPage(){
     +(nopl.length?flag('Cash-basis P&amp;L missing for '+nopl.map(kLong).join(', '),'The change in cash for those months shows in the adjustments until the next Xero sync.','hi'):'')+kp
     +`<section class="blk"><div class="hd"><h2>Cash flow summary${INFO(info)}</h2><div class="rt">${pn}</div></div>${cfTable(cols)}</section>`;
   if(!GRP()) h+=bankTable(ENT,ks);
-  const yr=rYear().filter(k=>es.some(e=>bsAt(e,k)&&bsAt(e,kPrev(k))));
+  const yr=winFlat().filter(k=>es.some(e=>bsAt(e,k)&&bsAt(e,kPrev(k))));
   if(yr.length){ const ms=yr.map(k=>({k,x:cfPeriod(es,[k],GRP())}));
-    h+=`<section class="blk"><div class="hd"><h2>Month by month${INFO('Cash flow for each month of the year.')}</h2><div class="rt">${GRP()||!rUS()?DATA.fy:U().year}, finished months</div></div>
+    h+=`<section class="blk"><div class="hd"><h2>Month by month${INFO('Cash flow for '+winWhat()+'.')}</h2><div class="rt">${esc(winNote())}, finished months</div></div>
       <div class="tbl"><table><thead><tr><th>Month</th><th>Received</th><th>Paid</th><th>Net operations</th><th>Other movements</th><th>Net movement</th><th>Closing cash</th></tr></thead><tbody>
       ${ms.map(({k,x})=>`<tr><td>${kLong(k)}${rOpen(k)?' *':''}</td><td>${F(x.rec)}</td><td>${F(x.paid)}</td><td class="${x.trade<0?'neg':''}">${F(x.trade)}</td>
         <td class="${x.other+x.resid<0?'neg':''}"${BD('Other cash movements, '+kShort(k),'',CFGRP.filter(([g])=>g!=='tax').map(([g,l])=>({l,v:gsum(x,g)})).concat([{l:'Other differences',v:x.resid}]),{keepOrder:true,signed:true,total:x.other+x.resid})}>${F(x.other+x.resid)}</td>
@@ -3476,7 +3476,9 @@ function railPages(){
     .concat(Object.keys(DATA.ents).length>1?[{id:'cmp',t:'Entity comparison',i:'cmp',ent:'G'}]:[]);
   const other=[{id:'glo',t:'Definitions',i:'book',tab:'glo'}]
     .concat(internal()?[{id:'chk',t:'Data checks',i:'chk',tab:'chk'},{id:'rep:calc',t:'Calculations',i:'calc',rep:'calc'}]:[]);
-  if(ENT==='G') return [{h:'Group',items:[{id:'home',t:'Group overview',i:'home',tab:'sum'}]},{h:'Finance',items:fin.filter(x=>x.id!=='cmp')},{h:'',items:other.filter(x=>x.id!=='chk')}];
+  if(ENT==='G') return [{h:'Group',items:[{id:'home',t:'Group overview',i:'home',tab:'sum'}]},
+    {h:'Entities',items:Object.keys(DATA.ents).map(e=>({id:'home',t:(DATA.ents[e].short||e)+' overview',i:'div',ent:e}))},
+    {h:'Finance',items:fin.filter(x=>x.id!=='cmp')},{h:'',items:other.filter(x=>x.id!=='chk').map(x=>x.id==='glo'?Object.assign({},x,{ent:'R'}):x)}];
   if(ENT==='U') return [{h:'North America',items:[{id:'home',t:'Overview',i:'home',tab:'sum'},{id:'upl',t:'Placements',i:'place',tab:'upl'},{id:'uchk',t:'Checks',i:'chk',tab:'uchk'}]},{h:'Finance',items:fin},{h:'',items:[{id:'glo',t:'Definitions',i:'book',tab:'glo',ent:'R'}]}];
   return [{h:'Performance',items:[{id:'home',t:'Overview',i:'home',tab:'home'},{id:'trend',t:'Trading trends',i:'trend',tab:'trend'},{id:'div',t:'Divisions',i:'div',tab:'div'},
       {id:'ppl',t:'People',i:'ppl',tab:'ppl'},{id:'fwd',t:'Forward starts',i:'fwd',tab:'fwd'},{id:'pace',t:'Pace & targets',i:'pace',tab:'pace'},
@@ -3704,7 +3706,7 @@ function ownerHome(){
   if(worst) ag.push({t:'Review the largest division '+(DMEAS==='np'?'loss':'shortfall'),d:esc(worst.d.label)+' is '+F(Math.abs(me.v(worst)))+' behind '+(DMEAS==='np'?'break-even':word())+' for '+pn+'.',a:`dept:${worst.d.name}`,l:'Open division'});
   const lossE=fin.filter(r=>r.x.np<0); if(lossE.length) ag.push({t:'Review '+esc(DATA.ents[lossE[0].e].short)+' cash and result',d:esc(kLong(lossE[0].k))+' closed with a net result of '+lossE[0].f(lossE[0].x.np)+(lossE[0].bank!=null?' and a bank balance of '+lossE[0].f(lossE[0].bank):'')+'.',a:'rep:cf',ent:lossE[0].e,l:'Open cash flow'});
   if(fk&&fv) ag.push({t:'Check '+fk.label.split(' ')[0]+' start coverage',d:F(fv)+' is booked on the sales sheet to start in '+esc(fk.label)+'.',a:'fwd',l:'Open forward starts'});
-  const lowP=pplRows(ENT,'').filter(r=>!r.line&&r.c&&r.g2s!=null&&r.g2s<M().be).length; if(lowP) ag.push({t:lowP+' fee earner'+(lowP===1?' is':'s are')+' below break-even',d:'GP to salary under '+M().be.toFixed(2)+'× for '+pn+'.',a:'ppl',l:'Open people'});
+  const asTeam=new Set(rows.filter(r=>r.a.team&&!r.a.billed).map(r=>r.d.label)), lowP=pplRows(ENT,'').filter(r=>!r.line&&r.c&&r.g2s!=null&&r.g2s<M().be&&!(!r.b&&r.depts.every(x=>asTeam.has(x)))).length; if(lowP) ag.push({t:lowP+' fee earner'+(lowP===1?' is':'s are')+' below break-even',d:'GP to salary under '+M().be.toFixed(2)+'× for '+pn+'.',a:'ppl',l:'Open people'});
   const agenda=ag.length?panel('Needs a decision','The questions the numbers raise this period. Each opens the report behind it.',`<div class="agenda">${ag.map(x=>`<div class="arow"><div><b>${x.t}</b><span>${x.d}</span></div><a href="#" class="tlink" data-page="${x.a}"${x.ent?` data-ent="${x.ent}"`:''}>${x.l} ›</a></div>`).join('')}</div>`):'';
   const reps=[['trend','Trading trends','Monthly history and run rate'],['comm','Commission','Quarterly targets and outcomes'],['ppl','People','GP, salary and ROGP by person'],['rep:dash','Month-end report','Finished months, P&L, balance sheet, cash']];
   return `<div class="kpis k6">${cards}</div>
@@ -3723,7 +3725,7 @@ function leadHome(){
   const cards=kpi('Team billings',F(b),pn,'lead')+(P?kpi('Gap to '+P.word+' to date',F(P.gap),'Against '+F(P.mtd)+' so far',P.gap<0?'neg':'pos')+kpi('Projected month-end',F(P.proj),'Full-month '+P.word+' '+F(P.full))
       :kpi('Gap to '+word(),F(b-tg),'Against '+F(tg),b-tg<0?'neg':'pos')+kpi('GP to salary',c?X(b/c):'–','Break-even '+M().be.toFixed(2)+'×'))
     +kpi('Booked '+(fk?fk.label.split(' ')[0]:'next month'),F(fv),'Forward starts');
-  const mem=[].concat(...A.map(a=>a.mem)).filter(e=>!e.billOnly&&e.a.c>0&&!isSup(e));
+  const mem=[].concat(...A.map(a=>a.team&&!a.billed?[]:a.mem)).filter(e=>!e.billOnly&&e.a.c>0&&!isSup(e));
   const behind=mem.filter(e=>e.a.gap<0).sort((x,y)=>x.a.gap-y.a.gap);
   const att=behind.length?`<div class="agenda">${behind.slice(0,6).map(e=>`<div class="arow"><div><b>${esc(e.name)}</b><span>${F(e.a.b)} billed against ${F(e.a.tgt)} ${word()} · GP to salary ${X(e.a.mult)}</span></div><span class="st ${e.a.b>=e.a.bev?'mid':'bad'}">${F(e.a.gap)}</span></div>`).join('')}</div>`
     :'<div class="enote">Everyone on the team is at or above '+word()+' for this period.</div>';
@@ -3937,16 +3939,16 @@ function paceResult(fee){
       <td>${F(b)}</td><td>${c?F(c):'<span class="mut">–</span>'}</td><td class="mut">${c?F(be):'–'}</td><td>${c?F(tg):'–'}</td>
       <td class="${na?'mut':gap>=0?'pos':'neg'}"${na?'':tip}>${na?'–':(gap>=0?'+':'')+F(gap)}</td><td>${na?'–':Math.round(b/tg*100)+'%'}</td><td>${na?'–':X(b/c)}</td><td style="text-align:left">${st(b,c,o)}</td></tr>`;};
   let body='', T={b:0,c:0}, n={ok:0,mid:0,bad:0};
-  D.forEach(({d,a})=>{ T.b+=a.b; T.c+=a.c;
+  D.forEach(({d,a})=>{ T.b+=a.b; T.c+=a.c; const asTeam=a.team&&!a.billed;
     body+=row(d.label,a.heads+' on payroll',a.b,a.c,'grp');
-    a.mem.slice().sort((x,y)=>y.a.b-x.a.b).forEach(e=>{ const sup=isSup(e)&&!e.a.b; if(!sup&&e.a.c){ if(e.a.b>=e.a.c*mm.tg) n.ok++; else if(e.a.b>=e.a.c*mm.be) n.mid++; else n.bad++; }
-      body+=row(e.name,e.role||'',e.a.b,e.a.c,'',{sup}); });
-    if(a.team) body+=row('Team line','Billed as a team on the sales sheet',a.team,0,'',{team:true}); });
+    a.mem.slice().sort((x,y)=>y.a.b-x.a.b).forEach(e=>{ const sup=isSup(e)&&!e.a.b; if(!sup&&!asTeam&&e.a.c){ if(e.a.b>=e.a.c*mm.tg) n.ok++; else if(e.a.b>=e.a.c*mm.be) n.mid++; else n.bad++; }
+      body+=row(e.name,e.role||'',e.a.b,e.a.c,'',{sup,team:asTeam&&!sup}); });
+    if(a.team) body+=row('Team line',asTeam?'All the team billings, against the department cost':'Billed as a team on the sales sheet',a.team,asTeam?a.c:0,'',{team:!asTeam}); });
   const gapT=T.b-T.c*mm.tg;
   const kp=(l,v,s,c)=>`<div class="kpi ${c||''}"><div class="lab">${l}</div><div class="val">${v}</div>${s?`<div class="sub">${s}</div>`:''}</div>`;
   return (live&&!inc?flag('Pace applies to the month in progress','Run rate, projected month-end and weekly pace are worked out for '+esc(cm)+' only. For '+pn+' this page shows each team and person against break-even and target. Choose '+esc(cm)+' for pace.','ok')
       :inc&&PER!=='CUR'?flag(esc(cm)+' is to date','This period includes '+esc(cm)+', so it is billed to date against cost to today. Choose '+esc(cm)+' on its own for pace.','ok'):'')
-    +`<div class="kpis k4">${kp('Billings (GP)',F(T.b),pn,'lead')}${kp('Gap to target',(gapT>=0?'+':'')+F(gapT),'Against '+F(T.c*mm.tg)+' (cost × '+mm.tg.toFixed(2)+')',gapT<0?'neg':'pos')}${kp('GP to salary',T.c?X(T.b/T.c):'–','Break-even '+mm.be.toFixed(2)+'× · target '+mm.tg.toFixed(2)+'×')}${kp('Fee earners',n.ok+' <span class="mut" style="font-size:16px">of '+(n.ok+n.mid+n.bad)+' met target</span>',n.mid+' above break-even · '+n.bad+' below')}</div>`
+    +`<div class="kpis k4">${kp('Billings (GP)',F(T.b),pn,'lead')}${kp('Gap to target',(gapT>=0?'+':'')+F(gapT),'Against '+F(T.c*mm.tg)+' (cost × '+mm.tg.toFixed(2)+')',gapT<0?'neg':'pos')}${kp('GP to salary',T.c?X(T.b/T.c):'–','Break-even '+mm.be.toFixed(2)+'× · target '+mm.tg.toFixed(2)+'×')}${n.ok+n.mid+n.bad?kp('Fee earners',n.ok+' <span class="mut" style="font-size:16px">of '+(n.ok+n.mid+n.bad)+' met target</span>',n.mid+' above break-even · '+n.bad+' below'):kp('Fee earners','Team','Billed as a team on the sales sheet')}</div>`
     +`<section class="blk"><div class="hd"><h2>Against break-even and target, ${pn}${INFO('Billings (GP) from the sales sheet against each person\'s fully loaded cost. Break-even is cost × '+mm.be.toFixed(2)+'; the target is cost × '+mm.tg.toFixed(2)+'. Status: target met, above break-even, or below break-even. Coordinators are desk support.')}</h2><div class="rt">By department and person</div></div>
     <div class="tbl"><table class="v2"><thead><tr><th>Department and person</th><th>Billings (GP)</th><th>Cost</th><th>Break-even</th><th>Target</th><th>Gap to target</th><th>% of target</th><th>GP to salary</th><th style="text-align:left">Status</th></tr></thead><tbody>
     ${body}${row('Total','',T.b,T.c,'tot')}</tbody></table></div></section>`
@@ -3955,14 +3957,8 @@ function paceResult(fee){
 
 /* the overview carries the original summary's charts again, over the selected period and window */
 function ovCharts(fee){
-  const pn=esc(perName()), mm=M(), g=goal(), rows=[], teamRows=[], lim=DATA.viewer&&DATA.viewer.level==='summary';
-  fee.forEach(d=>{const a=deptAgg(d.name); if(!(a.c||a.b)) return; a.mem.forEach(e=>{if(e.a.c>0||e.a.b>0) rows.push(e);}); const tr=teamRowFor(d,a); if(tr) teamRows.push(tr);});
-  rows.sort((a,b)=>b.a.b-a.a.b);
+  const pn=esc(perName());
   return deptLineSection([ENT])
-    +(fee.length>1?`<section class="blk"><div class="hd"><h2>Departments against cost, ${pn}${INFO('Each fee department\'s billings against its people\'s fully loaded cost, with the break-even and target marks. Hover a bar for the figures.')}</h2><div class="rt">Sorted by billings</div></div>${deptBars([ENT])}</section>`:'')
-    +(lim?'':`<section class="blk"><div class="hd"><h2>Every fee earner, ${pn}${INFO('Each person\'s billings against their fully loaded cost. Break-even is cost × '+mm.be.toFixed(2)+(g?' and target is cost × '+mm.tg.toFixed(2):'')+'. Coordinators are desk support: their cost counts in the department, not as an individual target. Hover a row for the cost build.')}</h2><div class="rt">Sorted by billings</div></div>
-      ${teamRows.map(tr=>`<div style="margin-bottom:12px">${bars([],tr)}</div>`).join('')}${bars(rows)}</section>`)
-    +heatMapSection(fee)
     +`<section class="blk"><div class="hd"><h2>Department scorecard${INFO('Each fee department\'s billings against its people\'s fully loaded cost. Hover any figure for the breakdown by person.')}</h2><div class="rt">${pn}</div></div>${scorecard()}</section>`
     +deptShareSection([ENT]);
 }
