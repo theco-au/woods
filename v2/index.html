@@ -816,7 +816,7 @@ function perFix(ms,cur){
 const isQ=p=>/^Q[1-4]$/.test(p||'');
 const qOf=(ms,p)=>ms.slice((+p[1]-1)*3,+p[1]*3);
 const qBtns=ms=>[1,2,3,4].filter(n=>ms[(n-1)*3]).map(n=>{const q=qOf(ms,'Q'+n);return {p:'Q'+n,t:'Q'+n,ti:q[0].label+(q.length>1?' to '+q[q.length-1].label:'')};});
-function perMonths(){
+function perMonths0(){
   const ms=DATA.months, cur=DATA.current.key;
   if(PER==='YTD') return ms.map(m=>m.key);
   if(isQ(PER)) return qOf(ms,PER).map(m=>m.key);
@@ -1042,7 +1042,7 @@ function mLine(D,m,o){
   let g=`<svg class="mlc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'Departments month by month')}">`;
   for(let v=mn;v<=mx+1e-9;v+=st) g+=`<line x1="${L}" x2="${L+w}" y1="${y(v)}" y2="${y(v)}" class="${Math.abs(v)<1e-9?'zl':'gl'}"/><text x="${L-8}" y="${y(v)+4}" class="yl">${lmAx(v,m)}</text>`;
   if(o.ref!=null){ const rx=o.refFrom>0?x(Math.min(o.refFrom,n-1)):L; g+=`<line x1="${rx}" x2="${L+w}" y1="${y(o.ref)}" y2="${y(o.ref)}" class="rf"/><text x="${rx+4}" y="${y(o.ref)-5}" class="rfl">${esc(o.refLab||'')}</text>`; }
-  ms.forEach((mo,i)=>{g+=`<text x="${x(i)}" y="${H-8}" class="xl">${mo.label.slice(0,3)}${part(mo.key)?'*':''}</text>`;});
+  ms.forEach((mo,i)=>{g+=`<text x="${x(i)}" y="${H-8}" class="xl">${mo.ax||mo.label.slice(0,3)}${part(mo.key)?'*':''}</text>`;});
   /* lines: solid between finished months, dashed into a month still in progress */
   S.forEach(s=>{
     let d='', dd='';
@@ -1693,26 +1693,26 @@ function uBars(rows){
 /* placements behind a recruiter's month (client and role only; candidate names are never brought in) */
 const uPlaceItems=(n,ks)=>U().place.filter(p=>(n==null||p.rec===n)&&ks.includes(p.m)).map(p=>({l:p.client||'Client not named',s:(p.role||'')+(p.temp?' · temp':p.repl?' · replacement':'')+(n==null?' · '+p.rec:''),v:p.fee||0,f:p.fee?F(p.fee):'nil'}));
 function uMonthTable(){
-  const u=U(), names=Object.keys(u.recs), all=u.months.map(m=>m.key);
+  const u=U(), wf=winFlat(), WM=u.months.filter(m=>wf.includes(m.key)), names=Object.keys(u.recs), all=WM.map(m=>m.key);
   const val=(n,k)=>(u.recs[n].perm[k]||0)+(u.recs[n].temp[k]||0);
   const X=u.xero||{};
   const tot=k=>names.reduce((s,n)=>s+val(n,k),0);
   const pm=k=>names.reduce((s,n)=>s+(u.recs[n].perm[k]||0),0), tc=k=>uTeamCost([k]), be=uBE();
-  const byMo=(ttl,f,o)=>BD(ttl+', '+u.year+' to date','By month',u.months.map(m=>({l:m.short,v:f(m.key)})),Object.assign({keepOrder:true,keepZero:true,total:all.reduce((s,k)=>s+f(k),0)},o||{}));
+  const byMo=(ttl,f,o)=>BD(ttl+', '+winName(),'By month',WM.map(m=>({l:m.short,v:f(m.key)})),Object.assign({keepOrder:true,keepZero:true,total:all.reduce((s,k)=>s+f(k),0)},o||{}));
   const costBy=k=>u.costTot?'':BD('Fee-team cost, '+uShort(k),'By person',Object.keys(u.cost||{}).map(n=>({l:n,s:uSup(n)?'desk support':'',v:((u.cost[n]||{})[k]||{}).c||0})),{total:tc(k).c,note:tc(k).est?'Estimated at each person\'s August rate.':''});
-  return `<div class="tbl cmp"><table><thead><tr><th>Recruiter</th>${u.months.map(m=>`<th>${m.short.split(' ')[0]}</th>`).join('')}<th>${u.year} YTD</th></tr></thead><tbody>
-    ${names.map(n=>`<tr><td><b style="color:var(--ink)">${esc(n)}</b></td>${u.months.map(m=>{const v=val(n,m.key);return `<td class="${v?'':'mut'}"${v?BD(esc(n)+', '+esc(m.label),'Placements on the billing sheet',uPlaceItems(n,[m.key]),{keepZero:true,total:v}):''}>${v?F(v):'—'}</td>`;}).join('')}<td style="font-weight:700"${byMo(esc(n),k=>val(n,k))}>${F(u.months.reduce((s,m)=>s+val(n,m.key),0))}</td></tr>`).join('')}
-    <tr class="tot"><td>Billing sheet</td>${u.months.map(m=>`<td${BD('Billing sheet, '+esc(m.label),'By recruiter',names.map(n=>({l:n,v:val(n,m.key)})),{total:tot(m.key)})}>${F(tot(m.key))}</td>`).join('')}<td${byMo('Billing sheet',tot)}>${F(u.months.reduce((s,m)=>s+tot(m.key),0))}</td></tr>
-    <tr class="sub"><td>Fee-team cost</td>${u.months.map(m=>{const c=tc(m.key);return `<td${c.c?costBy(m.key):''}>${c.c?F(c.c)+(c.est?'*':''):'—'}</td>`;}).join('')}<td${byMo('Fee-team cost',k=>tc(k).c)}>${F(uTeamCost(all).c)}</td></tr>
+  return `<div class="tbl cmp"><table><thead><tr><th>Recruiter</th>${WM.map(m=>`<th>${m.short.split(' ')[0]}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${names.map(n=>`<tr><td><b style="color:var(--ink)">${esc(n)}</b></td>${WM.map(m=>{const v=val(n,m.key);return `<td class="${v?'':'mut'}"${v?BD(esc(n)+', '+esc(m.label),'Placements on the billing sheet',uPlaceItems(n,[m.key]),{keepZero:true,total:v}):''}>${v?F(v):'—'}</td>`;}).join('')}<td style="font-weight:700"${byMo(esc(n),k=>val(n,k))}>${F(WM.reduce((s,m)=>s+val(n,m.key),0))}</td></tr>`).join('')}
+    <tr class="tot"><td>Billing sheet</td>${WM.map(m=>`<td${BD('Billing sheet, '+esc(m.label),'By recruiter',names.map(n=>({l:n,v:val(n,m.key)})),{total:tot(m.key)})}>${F(tot(m.key))}</td>`).join('')}<td${byMo('Billing sheet',tot)}>${F(WM.reduce((s,m)=>s+tot(m.key),0))}</td></tr>
+    <tr class="sub"><td>Fee-team cost</td>${WM.map(m=>{const c=tc(m.key);return `<td${c.c?costBy(m.key):''}>${c.c?F(c.c)+(c.est?'*':''):'—'}</td>`;}).join('')}<td${byMo('Fee-team cost',k=>tc(k).c)}>${F(uTeamCost(all).c)}</td></tr>
     ${(()=>{const T=uTeamCost(all), P=all.reduce((s,k)=>s+pm(k),0), cl=(c,x)=>c?(x>=be?'pos':'neg'):'mut';
-      return `<tr class="sub"><td>GP to salary (permanent fees)</td>${u.months.map(m=>{const c=tc(m.key).c,x=c?pm(m.key)/c:0;return `<td class="${cl(c,x)}"${c?CALC('Multiple, '+esc(m.label),'',[['Permanent fees',F(pm(m.key))],['÷ Fee-team cost',F(c)],['= GP to salary',x.toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${c?x.toFixed(2)+'×':'—'}</td>`;}).join('')}
-      <td class="${cl(T.c,T.c?P/T.c:0)}"${T.c?CALC('Multiple, '+u.year+' to date','',[['Permanent fees',F(P)],['÷ Fee-team cost',F(T.c)],['= GP to salary',(P/T.c).toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${T.c?(P/T.c).toFixed(2)+'×':'—'}</td></tr>`;})()}
-    ${XON&&Object.keys(X).length?(()=>{const xf=k=>X[k]?(X[k].fees||0):0, cl=u.months.filter(m=>!uOpen(m.key)&&X[m.key]).map(m=>m.key);
-      const fT=(k,ttl)=>CALC(ttl+', '+esc(u.months.find(m=>m.key===k).label)+(uOpen(k)?' (open)':''),'',[['Recruitment Fees (Xero)',F(xf(k))],['Billing sheet permanent fees',F(pm(k))],['Difference',SG(xf(k)-pm(k))]]);
+      return `<tr class="sub"><td>GP to salary (permanent fees)</td>${WM.map(m=>{const c=tc(m.key).c,x=c?pm(m.key)/c:0;return `<td class="${cl(c,x)}"${c?CALC('Multiple, '+esc(m.label),'',[['Permanent fees',F(pm(m.key))],['÷ Fee-team cost',F(c)],['= GP to salary',x.toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${c?x.toFixed(2)+'×':'—'}</td>`;}).join('')}
+      <td class="${cl(T.c,T.c?P/T.c:0)}"${T.c?CALC('Multiple, '+winName(),'',[['Permanent fees',F(P)],['÷ Fee-team cost',F(T.c)],['= GP to salary',(P/T.c).toFixed(2)+'×','s'],['Break-even',be.toFixed(2)+'×','g']]):''}>${T.c?(P/T.c).toFixed(2)+'×':'—'}</td></tr>`;})()}
+    ${XON&&Object.keys(X).length?(()=>{const xf=k=>X[k]?(X[k].fees||0):0, cl=WM.filter(m=>!uOpen(m.key)&&X[m.key]).map(m=>m.key);
+      const fT=(k,ttl)=>CALC(ttl+', '+esc(WM.find(m=>m.key===k).label)+(uOpen(k)?' (open)':''),'',[['Recruitment Fees (Xero)',F(xf(k))],['Billing sheet permanent fees',F(pm(k))],['Difference',SG(xf(k)-pm(k))]]);
       const clBy=(ttl,f,signed)=>BD(ttl+', closed months','By month',cl.map(k=>({l:uShort(k),v:f(k)})),{keepOrder:true,keepZero:true,signed,total:cl.reduce((s,k)=>s+f(k),0)});
-      return `<tr class="sub"><td>Xero permanent fees</td>${u.months.map(m=>`<td${X[m.key]?fT(m.key,'Permanent fees'):''}>${X[m.key]?F(xf(m.key)):'—'}</td>`).join('')}<td${clBy('Xero permanent fees',xf)}>${F(cl.reduce((s,k)=>s+xf(k),0))}</td></tr>
-    <tr class="sub"><td>Less sheet permanent fees</td>${u.months.map(m=>{const d=xf(m.key)-pm(m.key);return `<td class="${!X[m.key]||uOpen(m.key)?'mut':Math.abs(d)<1?'mut':'amb'}"${X[m.key]&&!uOpen(m.key)?fT(m.key,'Xero less billing sheet'):''}>${X[m.key]&&!uOpen(m.key)?F(d):'—'}</td>`;}).join('')}<td${clBy('Xero less billing sheet',k=>xf(k)-pm(k),true)}>${F(cl.reduce((s,k)=>s+xf(k)-pm(k),0))}</td></tr>
-    <tr class="sub"><td>Xero net profit</td>${u.months.map(m=>`<td class="${X[m.key]&&!uOpen(m.key)?(X[m.key].np<0?'neg':'pos'):'mut'}"${X[m.key]?xNP('Net profit, '+esc(m.label)+(uOpen(m.key)?' (open)':''),'',X[m.key]):''}>${X[m.key]?F(X[m.key].np)+(uOpen(m.key)?'*':''):'—'}</td>`).join('')}<td${clBy('Xero net profit',k=>X[k].np,true)}>${F(cl.reduce((s,k)=>s+X[k].np,0))}</td></tr>`;})():''}
+      return `<tr class="sub"><td>Xero permanent fees</td>${WM.map(m=>`<td${X[m.key]?fT(m.key,'Permanent fees'):''}>${X[m.key]?F(xf(m.key)):'—'}</td>`).join('')}<td${clBy('Xero permanent fees',xf)}>${F(cl.reduce((s,k)=>s+xf(k),0))}</td></tr>
+    <tr class="sub"><td>Less sheet permanent fees</td>${WM.map(m=>{const d=xf(m.key)-pm(m.key);return `<td class="${!X[m.key]||uOpen(m.key)?'mut':Math.abs(d)<1?'mut':'amb'}"${X[m.key]&&!uOpen(m.key)?fT(m.key,'Xero less billing sheet'):''}>${X[m.key]&&!uOpen(m.key)?F(d):'—'}</td>`;}).join('')}<td${clBy('Xero less billing sheet',k=>xf(k)-pm(k),true)}>${F(cl.reduce((s,k)=>s+xf(k)-pm(k),0))}</td></tr>
+    <tr class="sub"><td>Xero net profit</td>${WM.map(m=>`<td class="${X[m.key]&&!uOpen(m.key)?(X[m.key].np<0?'neg':'pos'):'mut'}"${X[m.key]?xNP('Net profit, '+esc(m.label)+(uOpen(m.key)?' (open)':''),'',X[m.key]):''}>${X[m.key]?F(X[m.key].np)+(uOpen(m.key)?'*':''):'—'}</td>`).join('')}<td${clBy('Xero net profit',k=>X[k].np,true)}>${F(cl.reduce((s,k)=>s+X[k].np,0))}</td></tr>`;})():''}
   </tbody></table></div>`;
 }
 function uXero(){
@@ -1756,7 +1756,7 @@ function uSummary0(){
   ${flag('US dollars · Gusto payroll to August 2026'+(tc.est?' · later months estimated':''),payInfo)}
   <section class="blk"><div class="hd"><h2>Billings against cost, ${pn}${INFO('Each recruiter\'s permanent fees against their fully loaded payroll cost. Temp margin is shown on the right, not in the bar. Hover a row for the cost build.')}</h2><div class="rt">Sorted by permanent fees</div></div>${rows.length?uBars(rows):flag('Nothing billed in this period yet','')}</section>
   ${indiv&&rows.some(r=>r.c)?uCostTable(rows):''}
-  <section class="blk"><div class="hd"><h2>Month by month${INFO('Billing sheet totals by recruiter and month, with fee-team cost and, when Xero figures are on, the LLC\'s permanent fees and net profit. * estimated cost, or a month not yet closed.')}</h2><div class="rt">${u.year}, calendar year</div></div>${uMonthTable()}</section>
+  <section class="blk"><div class="hd"><h2>Month by month${INFO('Billing sheet totals by recruiter and month, with fee-team cost and, when Xero figures are on, the LLC\'s permanent fees and net profit. * estimated cost, or a month not yet closed.')}</h2><div class="rt">${esc(winNote())}</div></div>${uMonthTable()}</section>
   ${uXero()}`;
 }
 function uCostTable(rows){
@@ -1928,7 +1928,7 @@ function gSummary(){
   ${deptLineSection(['R','S'],' Recruitment and W&amp;Co Search departments together, in A$.')}
   ${deptShareSection(['R','S'])}
   ${seekSection(['R','S'])}
-  <section class="blk"><div class="hd"><h2>Month by month${INFO('Each month\'s billings and cost by entity, in A$. * includes estimated cost (the current month, or North America after the last payroll loaded).')}</h2><div class="rt">${DATA.fy} · A$</div></div>${gMonthTable(ents)}</section>
+  <section class="blk"><div class="hd"><h2>Month by month${INFO('Each month\'s billings and cost by entity, in A$. * includes estimated cost (the current month, or North America after the last payroll loaded).')}</h2><div class="rt">${esc(winNote())} · A$</div></div>${gMonthTable(ents)}</section>
   ${summaryLevel?'':`<section class="blk"><div class="hd"><h2>Every fee earner in the group, ${pn}${INFO('Each person against their own entity\'s break-even multiple, so the gaps can be compared across Recruitment, Search and North America. Coordinators and desk support are left out; their cost is still in the entity figures above. A department that bills only as a team line on the sales sheet (Search) shows as one team row.')}</h2><div class="rt">Ranked by gap to break-even · A$</div></div>
     <div class="tbl cmp"><table><thead><tr><th>Name</th><th>Entity</th><th>Billings</th><th>Cost</th><th>Multiple</th><th>Break-even</th><th>Gap</th><th>Gap to target</th><th>Contrib.</th></tr></thead><tbody>
     ${people.map(p=>{const n=esc(p.name), mo=(f,uf)=>BD(n+': '+(f==='b'?'billings':'cost'),pn+' · by month, A$',p.mo.map(m=>({l:mShort(m.k),v:m[f],s:p.us&&m[uf]?FU(m[uf])+' at '+(m.rate||0).toFixed(4):''})),{keepOrder:true,keepZero:true,total:p[f]});
@@ -1942,7 +1942,7 @@ function gSummary(){
     </tbody></table></div></section>`}`;
 }
 function gMonthTable(ents){
-  const nm={R:'Recruitment',S:'Search',U:'North America'}, ms=DATA.months, save=PER, rows=[];
+  const nm={R:'Recruitment',S:'Search',U:'North America'}, ms=winFlatMonths(), save=PER, rows=[];
   ms.forEach(m=>{PER=m.key; const e=ents.map(gEnt), lab=m.label+(m.key===DATA.current.key?' to date':''), r=fxUSD(m.key);
     const E=(ttl,f,o)=>BD(ttl+', '+lab,'By entity, A$',e.map(x=>({l:ENTNM[x.ent],v:f(x)})),Object.assign({total:e.reduce((s,x)=>s+f(x),0)},o||{}));
     const b=e.reduce((s,x)=>s+x.b,0), c=e.reduce((s,x)=>s+x.c,0), op=gOpen(m.key);
@@ -2870,8 +2870,8 @@ function dashPage(){
   const S=salesHead();
   const byEnt=f=>GRP()?BD(f.t+', '+pn,'By entity, A$',es.map(e=>({l:ENTNM[e],v:f.v(plSum(e,ks,true))})),{total:f.v(P)}):(!one?BD(f.t+', '+pn,'By month',ks.map(k=>({l:kShort(k),v:f.v(plSum(ENT,[k]))})),{keepOrder:true,keepZero:true,total:f.v(P)}):(f.acct&&P.L[f.acct]?BD(f.t+', '+pn,'By account',Object.keys(P.L[f.acct]).map(l=>({l,v:P.L[f.acct][l]})),{total:f.v(P)}):''));
   const yk=rYear(), ykI=yk.map(k=>ks.includes(k)), ypl=k=>GRP()?plConsSum([k]):plSum(ENT,[k]);
-  const yS=yk.map(k=>{const x=ypl(k); return x.n?x:null;}), yB=yk.map(k=>{const b=GRP()?bsGroup(k):bsAt(ENT,k); return b?b.T.bank:null;});
-  const SPK={rev:spark(yS.map(x=>x&&x.rev),ykI,'#2a78d6'),gp:spark(yS.map(x=>x&&x.gp),ykI,'#1baf7a'),np:spark(yS.map(x=>x&&x.np),ykI,'#5b6670'),cash:spark(yB,ykI,'#2a78d6')};
+  const wkM=winFlat(), wkI=wkM.map(k=>ks.includes(k)), yS=wkM.map(k=>{const x=ypl(k); return x.n?x:null;}), yB=wkM.map(k=>{const b=GRP()?bsGroup(k):bsAt(ENT,k); return b?b.T.bank:null;});
+  const SPK={rev:spark(yS.map(x=>x&&x.rev),wkI,'#2a78d6'),gp:spark(yS.map(x=>x&&x.gp),wkI,'#1baf7a'),np:spark(yS.map(x=>x&&x.np),wkI,'#5b6670'),cash:spark(yB,wkI,'#2a78d6')};
   const gpm=goalPM(), ytdK=yk.filter(k=>k<=end), npOf=ks2=>(GRP()?plConsSum(ks2):plSum(ENT,ks2)).np, ytdNP=gpm?npOf(ytdK):0;
   const preK=ytdK.filter(k=>k<GOAL_FROM), postK=ytdK.filter(k=>k>=GOAL_FROM), preNP=gpm&&preK.length?npOf(preK):0, ytdG=gpm?preNP+gpm*postK.length:0;
   const goalChip=gpm?`<div class="sub"><span class="chip ${ytdNP>=ytdG?'up':'dn'}"${CALC('Net profit against the profit goal',fyFrom()+' to '+esc(kLong(end)),[['Net profit, year to date',F(ytdNP)]].concat(preK.length?[['Goal, '+kShort(preK[0])+' to '+kShort(preK[preK.length-1])+' (actual profit, taken as on goal)',F(preNP)]]:[]).concat(postK.length?[['Goal from '+kShort(GOAL_FROM)+' ('+F(gpm)+' a month × '+postK.length+')',F(gpm*postK.length)]]:[]).concat([['= Profit goal, year to date',F(ytdG),'s'],['= '+(ytdNP>=ytdG?'Ahead':'Behind'),SG(ytdNP-ytdG),'s']]))}>YTD ${FK(ytdNP)} vs goal ${FK(ytdG)}</span></div>`:'';
@@ -2886,7 +2886,7 @@ function dashPage(){
   /* charts for the year */
   /* always month by month: a quarter shows its own three months, a month or the year shows every month of the year */
   const qsel=isQ(PER), on=k=>ks.includes(k), unit='month';
-  const per=(qsel?ks:rYear()).map(k=>({l:kShort(k).slice(0,3),ks:[k],long:kLong(k)}));
+  const per=wkM.map(k=>({l:kShort(k).slice(0,3),ks:[k],long:kLong(k)}));
   const ym=p=>GRP()?plConsSum(p.ks):plSum(ENT,p.ks), pon=p=>p.ks.every(on), pop=p=>'';
   const yv=per.map(p=>Object.assign({},p,{s:ym(p)})).filter(x=>x.s.n);
   /* trading income + gross profit and net profit bar charts removed 8 Oct 2026 (may return): see report.js.pre5 */
@@ -2899,13 +2899,13 @@ function dashPage(){
   const cfSumm=es.some(hasBS)?cfTable(cfCols()):'';
   const dE=GRP()?['R','S']:[ENT];
   return finFlags()+noteBlock('month','','Commentary',{big:true})+kpis
-    +(()=>{ const ms=rUS()?U().months:DATA.months, pl=k=>GRP()?plConsSum([k]):plSum(ENT,[k]), rows=ms.map(m=>({m,s:pl(m.key)}));
+    +(()=>{ const ms=winBuckets(), pl=b=>GRP()?plConsSum(b.ks):plSum(ENT,b.ks), rows=ms.map(m=>({m,s:pl(m)}));
       if(!rows.some(r=>r.s.n)) return '';
       const D={ms,series:[{key:'rev',name:'Revenue',colv:'#2a78d6',a:rows.map(r=>({b:r.s.n?r.s.rev:null}))},{key:'gp',name:'Gross profit',colv:'#1baf7a',a:rows.map(r=>({b:r.s.n?r.s.gp:null}))},{key:'np',name:'Net profit',colv:'#5b6670',a:rows.map(r=>({b:r.s.n?r.s.np:null}))}]};
-      return `<section class="blk"><div class="hd"><h2>Income and costs, month by month${INFO('Xero profit and loss: revenue (trading income), gross profit (revenue less cost of sales) and net profit (gross profit plus other income less operating expenses)'+(GRP()?'; Group consolidated in A$.':'.'))}</h2><div class="rt">${cur}</div></div><div class="chc">${mLine(D,'b',{sub:cur,noTotal:true,label:'Revenue, gross profit and net profit by month',h:260,ref:gpm||null,refFrom:gpm?ms.findIndex(m=>m.key>=GOAL_FROM):0,refLab:gpm?'Profit goal '+FK(gpm)+' a month from '+kShort(GOAL_FROM):''})}</div></section>`; })()
+      return `<section class="blk"><div class="hd"><h2>Income and costs, ${isQ(PER)?'quarter by quarter':'month by month'}${INFO('Xero profit and loss: revenue (trading income), gross profit (revenue less cost of sales) and net profit (gross profit plus other income less operating expenses)'+(GRP()?'; Group consolidated in A$.':'.'))}</h2><div class="rt">${cur}</div></div><div class="chc">${mLine(D,'b',{sub:cur,noTotal:true,label:'Revenue, gross profit and net profit by month',h:260,ref:gpm?gpm*(isQ(PER)?3:1):null,refFrom:gpm?ms.findIndex(m=>m.key>=GOAL_FROM):0,refLab:gpm?'Profit goal '+FK(gpm*(isQ(PER)?3:1))+(isQ(PER)?' a quarter':' a month')+' from '+kShort(GOAL_FROM):''})}</div></section>`; })()
     +(plSumm?`<section class="blk"><div class="hd"><h2>Summarised profit and loss, ${pn}${INFO('Xero profit and loss in summary, with each trading income account shown. The full detail is on the P&amp;L tab.')}</h2><div class="rt">${cur}</div></div>${plSumm}</section>`:'')
-    +mixOvhSection(yk,ks,ykI)
-    +(cash.some(c=>c.v!=null)?`<section class="blk"><div class="hd"><h2>Cash, ${qsel?pn+', month by month':'month by month'}</h2><div class="rt">${cur}${qsel?'':' · selected period highlighted'}</div></div>
+    +mixOvhSection(wkM,ks,wkI)
+    +(cash.some(c=>c.v!=null)?`<section class="blk"><div class="hd"><h2>Cash, month by month</h2><div class="rt">${cur} · ${esc(winNote())} · selected period highlighted</div></div>
       <div class="two"><div class="chc"><div class="cht">Net cash movement</div>${mc}</div><div class="chc"><div class="cht">Cash at bank, month end</div>${lineChart(cash,{label:'Cash at bank by month end'})}</div></div>${noteBlock('sec','cash','Note: Cash')}</section>`:'')
     +(cfSumm?`<section class="blk"><div class="hd"><h2>Summarised cash flow, ${pn}${INFO('From Xero\'s cash-basis P&amp;L and the change in the other balance sheet accounts, ending at cash at bank. The full detail is on the Cash Flow Summary tab.')}</h2><div class="rt">${cur}</div></div>${cfSumm}</section>`:'')
     +(rUS()?'':deptLineSection(dE,GRP()?' Recruitment and W&amp;Co Search departments together, in A$.':''))
@@ -3242,7 +3242,7 @@ function divPage(){
   const dcTip=r=>CALC(esc(r.d?r.d.label:'Total')+': direct costs',pn,[['Fully loaded salaries',F(r.ppl)],['Commission (accrued)',F(r.cm)],['SEEK ads posted',F(r.ad)],['= Direct costs',F(r.dc),'s']]);
   const npTip=r=>CALC(esc(r.d?r.d.label:'Total')+': net profit',pn,[['GP (billings)',F(r.gp)],['Less direct costs',F(-r.dc)],['= Operating profit',F(r.op)],['Less overhead allocation',F(-r.oh)],['= Net profit',F(r.np),'s'],['ROGP (NP ÷ GP)',PC(r.gp?r.np/r.gp:null)]]);
   const ohTip=r=>CALC(esc(r.d.label)+': overhead allocation',pn,[['Fully loaded salaries',F(r.ppl)],['Share of fee-team salaries',PC(T.ppl?r.ppl/T.ppl:null)],['= Overhead allocated',F(r.oh),'s']],'Overhead is shared in proportion to fully loaded salary, month by month.');
-  const row=r=>`<tr><td><i class="sw" style="background:var(--d${DCOL[r.d.name]||7})"></i><a href="#" class="tlink" data-page="dept:${esc(r.d.name)}">${esc(r.d.label)}</a>${r.est?'*':''}</td><td>${F(r.gp)}</td><td${dcTip(r)}>${F(r.dc)}</td><td>${F(r.op)}</td><td${ohTip(r)}>${F(r.oh)}</td>
+  const row=r=>`<tr><td><i class="sw" style="background:var(--d${DCOL[r.d.name]||7})"></i><a href="#" class="tlink" data-page="dept:${esc(r.d.name)}" title="Open ${esc(r.d.label)}">${esc(r.d.label)} <span aria-hidden="true">›</span></a>${r.est?'*':''}</td><td>${F(r.gp)}</td><td${dcTip(r)}>${F(r.dc)}</td><td>${F(r.op)}</td><td${ohTip(r)}>${F(r.oh)}</td>
     <td class="${r.np<0?'neg':''}"${npTip(r)}>${F(r.np)}</td><td>${BL(r.bud)}</td><td>${r.bud==null?'<span class="mut">–</span>':SG(r.np-r.bud)}</td>
     <td class="pill"><span class="st ${stc(r.np,r.bud,r.g2s)}">${PC(r.rogp)}</span></td><td>${r.g2s==null?'–':X(r.g2s)}</td></tr>`;
   const P=poolRec(ENT,ks), resid=P.pool-T.oh-P.unb;
@@ -3271,7 +3271,7 @@ function divPage(){
 
 /* ---------- People: one row per person (FoundU id), replacing the heatmap ---------- */
 function pplRows(ent,dn){
-  const sE=ENT; ENT=ent; const m={}, ks=perMonths(), fyk=DATA.months.map(x=>x.key);
+  const sE=ENT; ENT=ent; const m={}, ks=perMonths(), fyk=allMonths().map(x=>x.key);
   DATA.emps.forEach(e=>{const d=dep(e.dept); if(!d||d.ent!==ent||!d.fee||(dn&&e.dept!==dn)) return;
     const a=agg(e); if(!(a.c||a.b||a.ad)) return;
     const k=e.id||e.key, r=m[k]=m[k]||{id:e.id,name:e.name,depts:[],notes:[],b:0,c:0,ca:0,ad:0,oh:0,est:false,cost:false,bm:{},cmn:{}};
@@ -3294,7 +3294,7 @@ function pplRows(ent,dn){
 function pplPage(){
   const pn=esc(perName()), ds=deptsOf(ENT).filter(d=>d.fee);
   if(PDEPT&&!ds.some(d=>d.name===PDEPT)) PDEPT='';
-  let rows=pplRows(ENT,PDEPT);
+  let rows=PMODE==='mon'?winRun(winFlat(),()=>pplRows(ENT,PDEPT)):pplRows(ENT,PDEPT);
   const srt={np:(a,b)=>b.np-a.np,gp:(a,b)=>b.b-a.b,g2s:(a,b)=>(b.g2s||0)-(a.g2s||0),nm:(a,b)=>a.name.localeCompare(b.name)}[PSORT]||((a,b)=>b.np-a.np);
   rows=rows.filter(r=>!r.line).sort(srt).concat(rows.filter(r=>r.line));
   const T=rows.reduce((t,r)=>{['b','c','ca','ad','op','oh','np'].forEach(f=>t[f]+=r[f]||0); return t;},{b:0,c:0,ca:0,ad:0,op:0,oh:0,np:0});
@@ -3304,11 +3304,11 @@ function pplPage(){
   const nm=r=>`<b style="color:var(--ink)">${esc(r.name)}</b>${r.est?'*':''}<small>${esc(r.depts.join(', '))}${r.notes.length?' · '+esc(r.notes.join('; ')):''}</small>`;
   const info='One row per person across every department block they bill in. GP from the sales sheet; salary is fully loaded (base pay, leave, allowances, super, payroll tax, WorkCover); commission is accrued from the sales sheet; overhead is their share of the pool by fully loaded salary. Net profit = GP less salary, commission, SEEK ads and overhead; ROGP = net profit ÷ GP. Totals agree to the Divisions tab. * includes the month in progress (estimated cost).';
   if(PMODE==='mon'){
-    const ms=DATA.months, cur=DATA.current.key, mm=M();
+    const ms=winBuckets(), cur=DATA.current.key, mm=M(), sv=(o,b)=>b.ks.reduce((s,k)=>s+((o||{})[k]||0),0);
     const cls=(b,c)=>!c?'':b/c>=mm.tg?'h-ok':b/c>=mm.be?'h-mid':'h-bad';
-    return `<section class="blk"><div class="hd"><h2>People, GP by month, ${esc(DATA.fy)}${INFO('GP by person and month. Shading compares each month\'s GP with that person\'s fully loaded salary for the month: green at or above the target multiple, amber above break-even, red below. '+info,'People by month')}</h2><div class="rt">${esc(DATA.fy)}</div></div>${fil}
-      <div class="tbl"><table class="v2 hm"><thead><tr><th>Person</th>${ms.map(m=>`<th>${esc(m.short)}${m.key===cur&&MODE==='live'?'*':''}</th>`).join('')}<th>Total</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr><td>${nm(r)}</td>${ms.map(m=>`<td class="${r.line?'':cls(r.bm[m.key]||0,r.cmn[m.key]||0)}">${r.bm[m.key]?F(r.bm[m.key]):'<span class="mut">–</span>'}</td>`).join('')}<td><b>${F(ms.reduce((s,m)=>s+(r.bm[m.key]||0),0))}</b></td></tr>`).join('')}
+    return `<section class="blk"><div class="hd"><h2>People, GP by ${isQ(PER)?'quarter':'month'}, ${esc(winName())}${INFO('GP by person and month. Shading compares each month\'s GP with that person\'s fully loaded salary for the month: green at or above the target multiple, amber above break-even, red below. '+info,'People by month')}</h2><div class="rt">${esc(winNote())}</div></div>${fil}
+      <div class="tbl"><table class="v2 hm"><thead><tr><th>Person</th>${ms.map(m=>`<th>${esc(m.ax||m.short)}${m.key===cur&&MODE==='live'?'*':''}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td>${nm(r)}</td>${ms.map(m=>{const b=sv(r.bm,m);return `<td class="${r.line?'':cls(b,sv(r.cmn,m))}">${b?F(b):'<span class="mut">–</span>'}</td>`;}).join('')}<td><b>${F(ms.reduce((s,m)=>s+sv(r.bm,m),0))}</b></td></tr>`).join('')}
       </tbody></table></div></section>`;
   }
   const anyBud=rows.some(r=>r.bud!=null);
@@ -3494,6 +3494,8 @@ function goPage(id,ent){
   PAGE=id; const p=pageDef(id);
   if(p.ent&&p.ent!==ENT){ ENT=p.ent; setEnts(); PAGE=p.ent==='G'?'home':PAGE; }
   NAVOPEN=false; paint(); window.scrollTo({top:0});
+  /* browser back and forward move between pages (a division and back to Divisions) */
+  if(!HNAV&&!(history.state&&history.state.page===PAGE&&history.state.ent===ENT)) try{ history.pushState({wd:1,page:PAGE,ent:ENT},''); }catch(e){}
 }
 function useViewFor(p){
   const v=p&&p.rep?'rep':'live';
@@ -3514,16 +3516,16 @@ function paint(){
     RT=p.rep; reportPaint();
   } else {
     if(VIEW==='live'&&!PER) PER='CUR';
-    TAB=p.tab; salesPaint();
+    TAB=p.tab; salesPaint(); divCrumb(p);
   }
-  intro(p); railRender(); perRender();
+  intro(p); railRender(); perRender(); histOnce();
 }
 
 /* one-off: build the rail, move the entity picker into the toolbar, add the period control and intro lines */
 function shellOnce(){
   if(document.getElementById('rail')) return;
   document.body.classList.add('ws');
-  document.head.insertAdjacentHTML('beforeend','<style>body.ws .kpis.k6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1280px){body.ws .kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){body.ws .kpis.k6{grid-template-columns:1fr 1fr}}</style>');
+  document.head.insertAdjacentHTML('beforeend','<style>body.ws .kpis.k6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1280px){body.ws .kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){body.ws .kpis.k6{grid-template-columns:1fr 1fr}}.dvnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px}.dvnav .dvback{font:650 13px var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap}.dvnav .dvback:hover{text-decoration:underline}.dvnav .dvlab{font:600 11.5px var(--sans);color:var(--mid);text-transform:uppercase;letter-spacing:.06em}.dvpills{display:flex;flex-wrap:wrap;gap:6px}.dvpills a{border:1px solid var(--line);background:#fff;color:var(--ink);font:600 12.5px var(--sans);border-radius:60px;padding:5px 13px;text-decoration:none;white-space:nowrap}.dvpills a:hover{border-color:var(--ink)}.dvpills a.on{background:var(--brand);border-color:var(--brand);color:#fff}.dvpills a i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}.dvhint{font-size:12.5px;color:var(--mid);margin:-4px 0 12px}table.heat td.hzc{min-width:62px}table.v2 tr.grp td:first-child{background:#f1f5f2}</style>');
   const rail=document.createElement('aside'); rail.id='rail'; rail.className='rail'; rail.setAttribute('aria-label','Workspace navigation');
   const wl=document.querySelector('.wlogo'), tl=document.querySelector('header.top .logo');
   rail.innerHTML=`<div class="rbrand">${wl?wl.outerHTML:'<b>WOODS &amp; CO</b>'}</div><div id="railNav"></div><div class="rbottom"><span>Prepared by</span>${tl?tl.outerHTML:'<b>THE CO.</b>'}</div>`;
@@ -3575,7 +3577,7 @@ function intro(p){
   const S={home:ENT==='U'?'Permanent fees against payroll cost by recruiter, in US dollars, with GP to salary and ROGP.':NARROW()?'Where the team stands this month, who needs a hand and what is booked to start.':ENT==='G'?'Every entity side by side in A$, each against its own multiples.':'Trading for the period, the pressure points by division and the last closed month across the entities.',
     trend:'Billings, GP to salary and contribution by department, month by month.',div:'GP to net profit and ROGP by division, with the overhead pool behind it.',
     ppl:'Each person\'s GP, salary, overhead share, net profit and ROGP.',fwd:'Placements already on the sales sheet for the months ahead.',
-    pace:'Whether each team is on track for the month, and the quarter so far.',comm:'Quarterly targets, attainment and commission from the sales sheet.',
+    pace:PER==='CUR'?'Whether each team is on track for the month, and the quarter so far.':'Each team and person against break-even and target for the period.',comm:'Quarterly targets, attainment and commission from the sales sheet.',
     seek:'SEEK ad spend by department and person, against billings.',glo:'How each measure is worked out.',chk:'Data issues to clear before month-end.',
     tppl:'Your team: GP, salary, GP to salary and net profit by person.',all:'Every team\'s and person\'s billings, without pay or cost.',
     'rep:dash':'Finished months only: P&L, balance sheet, cash and commentary.'};
@@ -3627,11 +3629,11 @@ function v2Page(){
   const fee=deptsOf(ENT).filter(d=>d.fee);
   switch(TAB){
     case 'home': return NARROW()?leadHome():ownerHome();
-    case 'trend': return deptLineSection([ENT])+monthTable();
+    case 'trend': return deptLineSection([ENT])+winTableSection()+heatMapSection(fee);
     case 'div': return divPage();
     case 'ppl': return pplPage();
     case 'fwd': return NARROW()?(fwdSection(fee)||'<div class="enote">Nothing is on the sales sheet for the coming months yet.</div>'):(fwdSection(fee)+fwdNote(fee)||'<div class="enote">Nothing is on the sales sheet for the coming months yet.</div>');
-    case 'pace': return (landSection(fee)+trackSection(fee))||`<div class="enote">Pace is shown for the month in progress. Choose the current month in the period control.</div>`;
+    case 'pace': return MODE==='live'&&PER==='CUR'?((landSection(fee)+trackSection(fee))||paceResult(fee)):paceResult(fee);
     case 'comm': return quarterSection()||'<div class="enote">No quarterly targets or commission on the sales sheet for this period.</div>';
     case 'seek': return seekSection([ENT])||'<div class="enote">No SEEK advertising loaded for this entity.</div>';
     case 'glo': return gloPage();
@@ -3681,7 +3683,7 @@ function ownerHome(){
   const mx=Math.max(1e-9,...dr.map(r=>Math.abs(me.v(r))));
   const neg=dr.filter(r=>me.v(r)<0), negT=neg.reduce((s,r)=>s+me.v(r),0), worst=neg[0];
   const divBody=`<div class="mtog" role="group" aria-label="Measure">${Object.keys(M_).map(k=>`<button type="button" data-dmeas="${k}" class="${k===DMEAS?'on':''}">${M_[k].t}</button>`).join('')}</div>
-    <div class="clist">${dr.map(r=>{const v=me.v(r);return `<a href="#" class="crow" data-page="dept:${esc(r.d.name)}"><span class="cname">${esc(r.d.label)}</span><span class="ctrack"><span class="cbar ${v<0?'neg':''}" style="width:${(Math.abs(v)/mx*100).toFixed(1)}%"></span></span><b class="${v<0?'neg':''}">${me.f(v)}</b></a>`;}).join('')}</div>
+    <div class="clist">${dr.map(r=>{const v=me.v(r);return `<a href="#" class="crow" data-page="dept:${esc(r.d.name)}" title="Open ${esc(r.d.label)}"><span class="cname">${esc(r.d.label)}</span><span class="ctrack"><span class="cbar ${v<0?'neg':''}" style="width:${(Math.abs(v)/mx*100).toFixed(1)}%"></span></span><b class="${v<0?'neg':''}">${me.f(v)}</b></a>`;}).join('')}</div>
     ${(DMEAS==='gap'||DMEAS==='np')&&worst&&negT?`<p class="fnote">${esc(worst.d.label)} accounts for ${PC(me.v(worst)/negT).replace('.0%','%')} of the ${DMEAS==='gap'?'shortfall':'losses'} across the divisions behind.</p>`:''}`;
   const outlook=live?(()=>{const P=k1, w=v=>Math.max(0,Math.min(100,P.full?v/P.full*100:0)).toFixed(1)+'%';
       return panel('Month-end outlook','Billings (GP) · '+esc(es)+' · A$',`<div class="wp"><span>Billed to date</span><strong>${F(P.now)}</strong></div><div class="ptrack"><span style="width:${w(P.now)}"></span><i style="left:${w(P.mtd)}"></i></div><div class="wp small"><span>${P.word==='target'?'Target':'Break-even'} to date ${F(P.mtd)}</span><span>${P.mtd?PC(P.now/P.mtd).replace('.0%','%'):'–'} covered</span></div>
@@ -3707,7 +3709,7 @@ function ownerHome(){
   const reps=[['trend','Trading trends','Monthly history and run rate'],['comm','Commission','Quarterly targets and outcomes'],['ppl','People','GP, salary and ROGP by person'],['rep:dash','Month-end report','Finished months, P&L, balance sheet, cash']];
   return `<div class="kpis k6">${cards}</div>
     <div class="g2">${panel('Division performance',esc(es)+' · '+pn+' · A$',divBody)}${outlook}</div>
-    ${closed}${agenda}
+    ${agenda}${ovCharts(fee)}${closed}
     ${panel('Supporting reports','',`<div class="rcards">${reps.map(([id,t,s])=>`<a href="#" class="rcard" data-page="${id}"><b>${t} ↗</b><small>${s}</small></a>`).join('')}</div>`)}`;
 }
 
@@ -3779,6 +3781,206 @@ function npBridge(en){
     <tr class="tot"><td>Xero net profit${(ks.some(k=>X[k]&&X[k].below))?' (before income tax and dividends)':''}</td><td class="${x.np<0?'neg':''}">${F(x.np)}</td></tr>
     <tr class="sub"><td>Remaining variance</td><td>${F(Math.abs(resid)<0.5?0:resid)}</td></tr>
     </tbody></table></div></section>`;
+}
+
+/* ---------- comparison window (Jackson, 30 Nov 2026) ----------
+   Trend charts and month-by-month tables show the selected month and the six months before it
+   (July shows January to July), or the selected quarter and the two quarters before it.
+   The year to date shows each month of the year. Sales sheet and FoundU history is used from January 2026.
+   Forward starts are not windowed: the sheet keeps changing. */
+var WIN_FROM='2026-01', PKS=null;   // var, not const: a paint can run before the end of the script (no temporal dead zone)
+function perMonths(){ return PKS?PKS.slice():perMonths0(); }
+function winRun(ks,fn){ const s=PKS; PKS=ks; try{ return fn(); } finally{ PKS=s; } }
+function wMon(k){ return MNL[+k.slice(5,7)-1].slice(0,3); }
+function winList(){
+  const us=ENT==='U', u=us?(U()||{}):null;
+  const all=(us?(u.months||[]):allMonths()).filter(m=>m.key>=WIN_FROM);
+  const yr=(us?(u.months||[]):DATA.months).map(m=>m.key);
+  return {all,yr,sel:PKS?PKS.slice():us?uMonths():perMonths0(),cur:us?u.current:DATA.current.key};
+}
+function winBuckets(){
+  const W=winList(), ks=W.all.map(m=>m.key), mOf=k=>W.all.find(m=>m.key===k);
+  const one=k=>{const m=mOf(k); return {key:k,label:m.label,short:m.short,ks:[k]};};
+  const qb=kk=>{const f=mOf(kk[0]), l=mOf(kk[kk.length-1]), x=/^(FY\d+) (Q\d)/.exec(f.fq||''), mo=+kk[0].slice(5,7);
+    const ax=x?x[2]+' '+x[1]:'Q'+(((mo-1)/3|0)+1)+' '+kk[0].slice(0,4);
+    return {key:kk[kk.length-1],ax,short:ax,label:ax+' ('+wMon(kk[0])+(kk.length>1?' to '+wMon(l.key):'')+' '+l.key.slice(0,4)+')',ks:kk};};
+  const sel=W.sel.filter(k=>ks.includes(k));
+  if(!sel.length) return [];
+  if(PER==='YTD') return W.yr.filter(k=>ks.includes(k)).map(one);
+  if(isQ(PER)){
+    const i=ks.indexOf(sel[0]), out=[];
+    for(let n=2;n>=1;n--){ const a=i-3*n, kk=ks.slice(Math.max(0,a),a+3); if(a+3>0&&kk.length) out.push(qb(kk)); }
+    out.push(qb(sel)); return out;
+  }
+  const i=ks.indexOf(sel[sel.length-1]);
+  return ks.slice(Math.max(0,i-6),i+1).map(one);
+}
+function winFlat(){ return [].concat(...winBuckets().map(b=>b.ks)); }
+function winFlatMonths(){ const f=winFlat(); return allMonths().filter(m=>f.includes(m.key)); }
+function winName(){
+  const b=winBuckets(); if(!b.length) return '';
+  if(b.length===1) return b[0].label;
+  if(isQ(PER)) return b[0].ax+' to '+b[b.length-1].ax;
+  const f=b[0].label.split(' '), l=b[b.length-1].label.split(' ');
+  return f[0]+(f[1]!==l[1]?' '+f[1]:'')+' to '+b[b.length-1].label;
+}
+function winNote(){ return winName(); }
+function winWhat(){ return isQ(PER)?'the selected quarter and the two quarters before it':PER==='YTD'?'each month of the year to date':'the selected month and the six months before it'; }
+
+/* departments, month by month (or quarter by quarter) over the window */
+function deptMonthly(ents){
+  const ms=winBuckets(), sE=ENT, series=[];
+  ents.filter(e=>DATA.ents[e]&&e!=='U').forEach(en=>{ ENT=en;
+    deptsOf(en).filter(d=>d.fee).forEach(d=>{
+      const a=ms.map(b=>winRun(b.ks,()=>deptAgg(d.name)));
+      if(a.some(x=>x.b||x.c)) series.push({key:d.name,name:d.label,col:DCOL[d.name]||7,ent:en,a});
+    });
+  });
+  ENT=sE; return {ms,series};
+}
+function deptLineSection(ents,note){
+  const D=deptMonthly(ents), single=ents.length===1&&ents[0]!=='G', q=isQ(PER);
+  const ref=LM==='m'&&single&&DATA.ents[ents[0]]?(()=>{const s=ENT;ENT=ents[0];const v=M().be;ENT=s;return v;})():null;
+  const info='Each fee department over '+winWhat()+'. Billings (GP) from the sales sheet; GP to salary is billings ÷ fully loaded employment cost; contribution is billings less commission, cost, a salary-weighted share of overhead and SEEK ads posted.'+(MODE==='live'?' The current month is to date and drawn dashed.':' Finished months only.')+(note||'');
+  return `<section class="blk"><div class="hd"><h2>Departments, ${q?'quarter by quarter':'month by month'}${INFO(info)}</h2><div class="rt"><span class="mut" style="margin-right:12px">${esc(winName())}</span>${lmTog()}</div></div>
+    <div class="chc">${mLine(D,LM,{ref,refLab:ref!=null?'Break-even '+ref.toFixed(2)+'×':''})}</div></section>`;
+}
+/* one department's recruiters over the window */
+function recruiterLineSection(dn){
+  const ms=winBuckets(), by={}, order=[], q=isQ(PER);
+  ms.forEach((b,i)=>{ const a=winRun(b.ks,()=>deptAgg(dn));
+    a.mem.forEach(e=>{ if(isSup(e)&&!e.a.b) return; const k=e.key||e.name; if(!by[k]){by[k]={name:e.name,a:ms.map(()=>({b:null,c:0,ct:null}))};order.push(k);} by[k].a[i]={b:e.a.b,c:e.a.c,ct:e.a.ct}; });
+    if(a.team){ if(!by._team){by._team={name:'Team line',a:ms.map(()=>({b:null,c:0,ct:null}))};order.push('_team');} by._team.a[i]={b:a.team,c:0,ct:a.team}; } });
+  const tot=k=>by[k].a.reduce((t,x)=>t+(x.b||0),0);
+  const keys=order.filter(k=>by[k].a.some(x=>x.b||x.c)).sort((p,r)=>tot(r)-tot(p));
+  if(!keys.length) return '';
+  const series=keys.map((k,i)=>({key:k,name:by[k].name,colv:PCOL[i%PCOL.length],a:by[k].a.map(x=>({b:x.b==null&&!x.c?null:(x.b||0),c:x.c,ct:x.ct==null&&!x.c?null:x.ct}))}));
+  const info='Each person in the department over '+winWhat()+': billings (GP) from the sales sheet, GP to their fully loaded salary, and contribution (billings less commission accrued, cost, overhead share and SEEK ads posted). Coordinators who do not bill are left out.'+(MODE==='live'?' The current month is to date and drawn dashed.':' Finished months only.');
+  return `<section class="blk"><div class="hd"><h2>Recruiters, ${q?'quarter by quarter':'month by month'}${INFO(info)}</h2><div class="rt"><span class="mut" style="margin-right:12px">${esc(winName())}</span>${lmTog()}</div></div>
+    <div class="chc">${mLine({ms,series},LM,{ref:LM==='m'?M().be:null,refLab:LM==='m'?'Break-even '+M().be.toFixed(2)+'×':'',label:'Recruiters '+(q?'quarter by quarter':'month by month')})}</div></section>`;
+}
+/* billings and cost against the multiples, one row per month (or quarter) of the window */
+function monthTable(){
+  const mm=M(), g=goal(), fee=deptsOf(ENT).filter(d=>d.fee), B=winBuckets(), cur=DATA.current.key, q=isQ(PER), wn=winName();
+  const rows=B.map(m=>winRun(m.ks,()=>{
+    const est=MODE==='live'&&m.ks.includes(cur), lab=m.label+(est?' to date':'');
+    const a=entAgg(), D=fee.map(d=>({d,a:deptAgg(d.name)})).filter(x=>x.a.c||x.a.b), ref=g?a.tgt:a.bev, gp=a.b-ref;
+    const pays=m.ks.reduce((s,k)=>s+((DATA.pays||{})[k]||0),0);
+    return {m,a,ref,gp,est,pays,
+      tb:BD('Billings (GP), '+lab,'By department',D.map(x=>({l:x.d.label,v:x.a.b})),{total:a.b}),
+      tc:BD('Fee-team cost, '+lab,'By department',D.map(x=>({l:x.d.label,v:x.a.c})),{total:a.c,after:[['Base pay, leave and allowances',F(D.reduce((s,x)=>s+x.a.g,0)),'g'],['Superannuation',F(D.reduce((s,x)=>s+x.a.s,0))],['Payroll tax and WorkCover',F(D.reduce((s,x)=>s+x.a.pt+x.a.wc,0))]]}),
+      tbe:CALC('Break-even, '+lab,'',[['Fee-team cost',F(a.c)],['× Break-even multiple',mm.be.toFixed(2)+'×'],['= Break-even billings',F(a.bev),'s']]),
+      ttg:CALC('Target, '+lab,'',[['Fee-team cost',F(a.c)],['× Target multiple',mm.tg.toFixed(2)+'×'],['= Target billings',F(a.tgt),'s']]),
+      tgp:BD('Gap to '+word()+', '+lab,'By department',D.map(x=>({l:x.d.label,v:x.a.b-(g?x.a.tgt:x.a.bev)})),{signed:true,sort:'val',keepZero:true,total:gp}),
+      tm:CALC('Multiple, '+lab,'',[['Billings (GP)',F(a.b)],['÷ Fee-team cost',F(a.c)],['= GP to salary',X(a.mult),'s']].concat(xMult(mm.be,mm.tg))),
+      tk:est?CALC('Cost basis, '+lab,'',[['Estimated to day',DATA.current.day+' of '+DATA.current.days],['From','each person\'s FoundU pay rate for the days employed']])
+        :CALC('Cost basis, '+lab,'',[['FoundU weekly pays',String(pays||'?')],['Normalised to','calendar months (days ÷ 7 weeks each)']])};}));
+  const T=rows.reduce((s,r)=>({b:s.b+r.a.b,c:s.c+r.a.c}),{b:0,c:0}), Tref=g?T.c*mm.tg:T.c*mm.be;
+  const byM=(ttl,f,signed)=>BD(ttl+', '+wn,q?'By quarter':'By month',rows.map(r=>({l:r.m.ax||r.m.short,v:f(r)})),{keepOrder:true,keepZero:true,signed,total:rows.reduce((s,r)=>s+f(r),0)});
+  return `<div class="tbl"><table><thead><tr><th>${q?'Quarter':'Month'}</th><th>Billings (GP)</th><th>Fee-team cost</th><th>Break-even</th>
+    ${g?'<th>Target</th>':''}<th>Gap to ${word()}</th><th>Multiple</th><th>Cost basis</th></tr></thead><tbody>
+    ${rows.map(r=>{const a=r.a;return `<tr><td>${esc(r.m.label)}${r.est?' <span class="mut">(to date)</span>':''}</td><td${r.tb}>${F(a.b)}</td><td${r.tc}>${F(a.c)}</td><td class="mut"${r.tbe}>${F(a.bev)}</td>
+      ${g?`<td${r.ttg}>${F(a.tgt)}</td>`:''}<td class="${r.gp>=0?'pos':'neg'}"${r.tgp}>${r.gp>=0?'+'+F(r.gp):F(r.gp)}</td>
+      <td class="${mvc(a.mult)}" style="font-weight:700"${r.tm}>${X(a.mult)}</td>
+      <td class="tx mut"${r.tk}>${r.est?'Estimate to day '+DATA.current.day:'FoundU'+(r.pays?', '+r.pays+' pays':'')}</td></tr>`}).join('')}
+    <tr class="tot"><td>Total, ${esc(wn)}</td><td${byM('Billings (GP)',r=>r.a.b)}>${F(T.b)}</td><td${byM('Fee-team cost',r=>r.a.c)}>${F(T.c)}</td>
+      <td${CALC('Break-even, '+esc(wn),'',[['Fee-team cost',F(T.c)],['× Break-even multiple',mm.be.toFixed(2)+'×'],['= Break-even billings',F(T.c*mm.be),'s']])}>${F(T.c*mm.be)}</td>
+      ${g?`<td${CALC('Target, '+esc(wn),'',[['Fee-team cost',F(T.c)],['× Target multiple',mm.tg.toFixed(2)+'×'],['= Target billings',F(T.c*mm.tg),'s']])}>${F(T.c*mm.tg)}</td>`:''}
+      <td class="${T.b-Tref>=0?'pos':'neg'}"${byM('Gap to '+word(),r=>r.gp,true)}>${F(T.b-Tref)}</td>
+      <td${CALC('Multiple, '+esc(wn),'',[['Billings (GP)',F(T.b)],['÷ Fee-team cost',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']])}>${X(T.c?T.b/T.c:0)}</td><td></td></tr>
+  </tbody></table></div>`;
+}
+function winTableSection(){
+  return `<section class="blk"><div class="hd"><h2>${isQ(PER)?'Quarter by quarter':'Month by month'}${INFO('Billings and fee-team cost against the current multiples for '+winWhat()+'. Closed months use FoundU pays normalised to a calendar month; the current month is estimated to today.')}</h2><div class="rt">${esc(winName())}</div></div>${monthTable()}</section>`;
+}
+
+/* heat map: billings by person over the window (the original summary's heat map) */
+function heatMapSection(fee){
+  if(ENT==='G'||ENT==='U'||!fee||!fee.length) return '';
+  const B=winBuckets(); if(!B.length) return '';
+  const cur=DATA.current.key, live=MODE==='live', dn=fee.map(d=>d.name), q=isQ(PER), lim=DATA.viewer&&DATA.viewer.level==='summary';
+  const sb=(o,b)=>b.ks.reduce((s,k)=>s+((o||{})[k]||0),0), sc=(e,b)=>b.ks.reduce((s,k)=>s+((e.cost[k]||{}).c||0),0);
+  const by={};
+  DATA.emps.filter(e=>dn.includes(e.dept)&&!e.agg).forEach(e=>{ const k=e.id||e.key||e.name, r=by[k]=by[k]||{n:e.name,d:e.dept,v:B.map(()=>0),c:B.map(()=>0)};
+    B.forEach((b,i)=>{ r.v[i]+=sb(e.bill,b); r.c[i]+=sc(e,b); }); });
+  fee.forEach(d=>{ const t=DATA.team[d.name]||{}, tm=(DATA.tempBill||{})[d.name]||{};
+    const tl=B.map(b=>sb(t,b)-sb(tm,b)), td=B.map(b=>sb(tm,b));
+    if(tl.some(v=>Math.abs(v)>=0.5)) by['_t'+d.name]={n:d.label+' team line',d:d.name,v:tl,c:B.map(()=>0),line:true};
+    if(td.some(v=>Math.abs(v)>=0.5)) by['_d'+d.name]={n:d.label+' temp desk',d:d.name,v:td,c:B.map(()=>0),line:true}; });
+  const R=Object.values(by).filter(r=>r.v.some(v=>Math.abs(v)>=0.5)).map(r=>Object.assign(r,{t:r.v.reduce((s,v)=>s+v,0)})).sort((a,b)=>(!!a.line-!!b.line)||(b.t-a.t));
+  if(!R.length) return '';
+  const mx=Math.max(1,...R.map(r=>Math.max(...r.v))), lo=[234,242,251], hi=[22,82,160];
+  const bg=v=>{const t=Math.sqrt(Math.max(0,v)/mx); return 'rgb('+lo.map((a,i)=>Math.round(a+(hi[i]-a)*t)).join(',')+')';};
+  const head=b=>esc(b.ax||b.label.slice(0,3))+(live&&b.ks.includes(cur)?'*':'');
+  const cell=(r,i)=>{const v=r.v[i], b=B[i], c=r.c[i]; if(Math.abs(v)<0.5) return `<td class="hz0 hzc">–</td>`;
+    const t=Math.sqrt(Math.max(0,v)/mx), tip=CALC(esc(r.n)+', '+esc(b.label)+(live&&b.ks.includes(cur)?' to date':''),'',[['Billings (GP)',F(v)]].concat(c&&!lim?[['Fully loaded cost',F(c)],['GP to salary',X(v/c)]]:[]));
+    return `<td class="hzc" style="background:${bg(v)};color:${v<0?'var(--neg,#c0392b)':t>0.55?'#fff':'var(--ink)'}"${tip}>${KS(v)}</td>`;};
+  const info='Billings (GP) from the sales sheet for each person in the fee departments over '+winWhat()+'. Darker is higher. Hover a cell for '+(lim?'the figure':'cost and GP to salary')+'. The team line and temp desk are the sales sheet\'s team billings.'+(live?' * month to date.':'');
+  return `<section class="blk" id="sec-heat"><div class="hd"><h2>Billings by person, ${q?'quarter by quarter':'month by month'}${INFO(info,'Heat map')}</h2><div class="rt">${esc(winName())}</div></div>
+    <div class="tbl"><table class="heat"><thead><tr><th>Person</th>${B.map(b=>`<th>${head(b)}</th>`).join('')}<th>Total</th></tr></thead><tbody>
+    ${R.map(r=>`<tr><td><i class="sw" style="background:var(--d${DCOL[r.d]||7})"></i>${r.line?`<span class="mut">${esc(r.n)}</span>`:esc(r.n)}</td>${B.map((b,i)=>cell(r,i)).join('')}<td><b>${KS(r.t)}</b></td></tr>`).join('')}
+    <tr class="tot"><td>Total</td>${B.map((b,i)=>`<td>${KS(R.reduce((s,r)=>s+r.v[i],0))}</td>`).join('')}<td>${KS(R.reduce((s,r)=>s+r.t,0))}</td></tr></tbody></table></div>
+    <div class="mlg" style="margin-top:10px">${fee.filter(d=>R.some(r=>r.d===d.name)).map(d=>`<span><i style="background:var(--d${DCOL[d.name]||7})"></i>${esc(d.label)}</span>`).join('')}<span class="mut">Shading: lighter is lower billings, darker is higher</span></div></section>`;
+}
+
+/* pace for a period that is not the month in progress: the result against break-even and target */
+function paceResult(fee){
+  const pn=esc(perName()), mm=M(), g=goal(), live=MODE==='live', cur=DATA.current.key, ks=perMonths(), inc=live&&ks.includes(cur);
+  const D=fee.map(d=>({d,a:deptAgg(d.name)})).filter(x=>x.a.b||x.a.c);
+  if(!D.length) return `<div class="enote">No fee department billings or cost in ${pn}.</div>`;
+  const cm=(DATA.months.find(m=>m.key===cur)||{label:''}).label;
+  const st=(b,c,o)=>o.team?'<span class="st na">Billed as a team</span>':o.sup?'<span class="st na">Desk support</span>':!c?'<span class="st na">No cost</span>'
+    :b>=c*mm.tg?'<span class="st ok">Target met</span>':b>=c*mm.be?'<span class="st mid">Above break-even</span>':'<span class="st bad">Below break-even</span>';
+  const row=(nm,sub,b,c,cls,o)=>{ o=o||{}; const be=c*mm.be, tg=c*mm.tg, gap=b-tg, n=esc(nm), na=!c||o.sup||o.team;
+    const tip=CALC(n+': against target',pn,[['Billings (GP)',F(b)],['Fully loaded cost',F(c)],['Break-even (cost × '+mm.be.toFixed(2)+')',F(be)],['Target (cost × '+mm.tg.toFixed(2)+')',F(tg)],['= Gap to target',SG(gap),'s'],['GP to salary',c?X(b/c):'–','g']]);
+    return `<tr class="${cls||''}"><td>${cls?`<b style="color:var(--ink)">${n}</b>`:n}${sub?`<br><span class="mut" style="font-size:12px">${esc(sub)}</span>`:''}</td>
+      <td>${F(b)}</td><td>${c?F(c):'<span class="mut">–</span>'}</td><td class="mut">${c?F(be):'–'}</td><td>${c?F(tg):'–'}</td>
+      <td class="${na?'mut':gap>=0?'pos':'neg'}"${na?'':tip}>${na?'–':(gap>=0?'+':'')+F(gap)}</td><td>${na?'–':Math.round(b/tg*100)+'%'}</td><td>${na?'–':X(b/c)}</td><td style="text-align:left">${st(b,c,o)}</td></tr>`;};
+  let body='', T={b:0,c:0}, n={ok:0,mid:0,bad:0};
+  D.forEach(({d,a})=>{ T.b+=a.b; T.c+=a.c;
+    body+=row(d.label,a.heads+' on payroll',a.b,a.c,'grp');
+    a.mem.slice().sort((x,y)=>y.a.b-x.a.b).forEach(e=>{ const sup=isSup(e)&&!e.a.b; if(!sup&&e.a.c){ if(e.a.b>=e.a.c*mm.tg) n.ok++; else if(e.a.b>=e.a.c*mm.be) n.mid++; else n.bad++; }
+      body+=row(e.name,e.role||'',e.a.b,e.a.c,'',{sup}); });
+    if(a.team) body+=row('Team line','Billed as a team on the sales sheet',a.team,0,'',{team:true}); });
+  const gapT=T.b-T.c*mm.tg;
+  const kp=(l,v,s,c)=>`<div class="kpi ${c||''}"><div class="lab">${l}</div><div class="val">${v}</div>${s?`<div class="sub">${s}</div>`:''}</div>`;
+  return (live&&!inc?flag('Pace applies to the month in progress','Run rate, projected month-end and weekly pace are worked out for '+esc(cm)+' only. For '+pn+' this page shows each team and person against break-even and target. Choose '+esc(cm)+' for pace.','ok')
+      :inc&&PER!=='CUR'?flag(esc(cm)+' is to date','This period includes '+esc(cm)+', so it is billed to date against cost to today. Choose '+esc(cm)+' on its own for pace.','ok'):'')
+    +`<div class="kpis k4">${kp('Billings (GP)',F(T.b),pn,'lead')}${kp('Gap to target',(gapT>=0?'+':'')+F(gapT),'Against '+F(T.c*mm.tg)+' (cost × '+mm.tg.toFixed(2)+')',gapT<0?'neg':'pos')}${kp('GP to salary',T.c?X(T.b/T.c):'–','Break-even '+mm.be.toFixed(2)+'× · target '+mm.tg.toFixed(2)+'×')}${kp('Fee earners',n.ok+' <span class="mut" style="font-size:16px">of '+(n.ok+n.mid+n.bad)+' met target</span>',n.mid+' above break-even · '+n.bad+' below')}</div>`
+    +`<section class="blk"><div class="hd"><h2>Against break-even and target, ${pn}${INFO('Billings (GP) from the sales sheet against each person\'s fully loaded cost. Break-even is cost × '+mm.be.toFixed(2)+'; the target is cost × '+mm.tg.toFixed(2)+'. Status: target met, above break-even, or below break-even. Coordinators are desk support.')}</h2><div class="rt">By department and person</div></div>
+    <div class="tbl"><table class="v2"><thead><tr><th>Department and person</th><th>Billings (GP)</th><th>Cost</th><th>Break-even</th><th>Target</th><th>Gap to target</th><th>% of target</th><th>GP to salary</th><th style="text-align:left">Status</th></tr></thead><tbody>
+    ${body}${row('Total','',T.b,T.c,'tot')}</tbody></table></div></section>`
+    +(fee.length>1?`<section class="blk"><div class="hd"><h2>Departments against cost, ${pn}</h2><div class="rt">Sorted by billings</div></div>${deptBars([ENT])}</section>`:'');
+}
+
+/* the overview carries the original summary's charts again, over the selected period and window */
+function ovCharts(fee){
+  const pn=esc(perName()), mm=M(), g=goal(), rows=[], teamRows=[], lim=DATA.viewer&&DATA.viewer.level==='summary';
+  fee.forEach(d=>{const a=deptAgg(d.name); if(!(a.c||a.b)) return; a.mem.forEach(e=>{if(e.a.c>0||e.a.b>0) rows.push(e);}); const tr=teamRowFor(d,a); if(tr) teamRows.push(tr);});
+  rows.sort((a,b)=>b.a.b-a.a.b);
+  return deptLineSection([ENT])
+    +(fee.length>1?`<section class="blk"><div class="hd"><h2>Departments against cost, ${pn}${INFO('Each fee department\'s billings against its people\'s fully loaded cost, with the break-even and target marks. Hover a bar for the figures.')}</h2><div class="rt">Sorted by billings</div></div>${deptBars([ENT])}</section>`:'')
+    +(lim?'':`<section class="blk"><div class="hd"><h2>Every fee earner, ${pn}${INFO('Each person\'s billings against their fully loaded cost. Break-even is cost × '+mm.be.toFixed(2)+(g?' and target is cost × '+mm.tg.toFixed(2):'')+'. Coordinators are desk support: their cost counts in the department, not as an individual target. Hover a row for the cost build.')}</h2><div class="rt">Sorted by billings</div></div>
+      ${teamRows.map(tr=>`<div style="margin-bottom:12px">${bars([],tr)}</div>`).join('')}${bars(rows)}</section>`)
+    +heatMapSection(fee)
+    +`<section class="blk"><div class="hd"><h2>Department scorecard${INFO('Each fee department\'s billings against its people\'s fully loaded cost. Hover any figure for the breakdown by person.')}</h2><div class="rt">${pn}</div></div>${scorecard()}</section>`
+    +deptShareSection([ENT]);
+}
+
+/* divisions: a bar of every division on Divisions and on each division's page, with the way back */
+function divCrumb(p){
+  if(!p||NARROW()||ENT==='G'||ENT==='U'||!(p.dept||p.id==='div')) return;
+  const cn=document.getElementById('content'); if(!cn) return;
+  const fee=deptsOf(ENT).filter(d=>d.fee), on=p.dept?p.tab:'';
+  const pill=(id,t,c,act)=>`<a href="#" data-page="${esc(id)}" class="${act?'on':''}"${act?' aria-current="page"':''}>${c?`<i style="background:var(--d${c})"></i>`:''}${esc(t)}</a>`;
+  cn.insertAdjacentHTML('afterbegin',`<nav class="dvnav" aria-label="Divisions">${p.dept?'<a href="#" class="dvback" data-page="div">‹ Back to all divisions</a>':'<span class="dvlab">Open a division</span>'}
+    <div class="dvpills">${pill('div','All divisions',0,!p.dept)}${fee.map(d=>pill('dept:'+d.name,d.label,DCOL[d.name]||7,d.name===on)).join('')}</div></nav>`);
+}
+var HNAV=false, HINIT=false;
+function histOnce(){
+  if(HINIT) return; HINIT=true;
+  try{ history.replaceState({wd:1,page:PAGE,ent:ENT},''); }catch(e){}
+  window.addEventListener('popstate',ev=>{ const s=ev.state; if(!s||!s.wd||!DATA) return; HNAV=true; try{ goPage(s.page,s.ent); } finally{ HNAV=false; } });
 }
 
 start();
