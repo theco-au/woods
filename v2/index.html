@@ -1283,11 +1283,11 @@ function quarterSection(){
   deptsOf(ENT).filter(d=>d.fee).forEach(d=>DATA.emps.filter(e=>e.dept===d.name&&e.qtr&&e.qtr[qk]).forEach(e=>{
     const q=e.qtr[qk], qtd=qm.reduce((s,k)=>s+(e.bill[k]||0),0); rows.push({e,d,q,qtd});}));
   const info=`Targets by role and commission come from the sales sheet: ${Object.keys(DATA.roleTargets).map(k=>title(k)+' '+F(DATA.roleTargets[k])).join(', ')} a quarter. ${started.length} of 3 months have started. Commission is indicative and not in cost.`;
-  const head=`<section class="blk"><div class="hd"><h2>Quarterly targets and commission${INFO(info)}</h2><div class="rt">Quarter ${esc(qk)}</div></div>`;
+  const head=`<section class="blk"><div class="hd"><h2>Quarterly targets and commission${INFO(info)}</h2><div class="rt">${esc(fqLab(qk))}</div></div>`;
   if(!rows.length) return head+flag('No quarterly targets recorded for '+esc(DATA.ents[ENT].name),'The sales sheet has no per-person quarter lines for this entity.')+'</section>';
   rows.sort((a,b)=>b.qtd-a.qtd);
   const T=rows.reduce((s,r)=>({t:s.t+(r.q.target||0),b:s.b+r.qtd,c:s.c+(r.q.comm||0)}),{t:0,b:0,c:0});
-  const left=Math.max(qm.filter(k=>k>=DATA.current.key).length,1), qn=esc(qk);
+  const left=Math.max(qm.filter(k=>k>=DATA.current.key).length,1), qn=esc(fqLab(qk));
   const P=(ttl,f,o)=>BD(ttl,'Quarter '+qn,rows.map(r=>({l:r.e.name,s:r.d.label,v:f(r)})),Object.assign({total:rows.reduce((s,r)=>s+f(r),0)},o||{}));
   return head+`<div class="tbl"><table><thead><tr><th>Person</th><th>Role per sheet</th><th>Q target</th><th>Quarter to date</th><th>% of target</th><th>Still to bill</th><th>Commission (sheet)</th></tr></thead><tbody>
     ${rows.map(r=>{const p=r.q.target?r.qtd/r.q.target:null, nm=esc(r.e.name), still=(r.q.target||0)-r.qtd;return `<tr><td><b style="color:var(--ink)">${nm}</b><br><span class="mut" style="font-size:12px">${esc(r.d.label)}</span></td>
@@ -1371,7 +1371,7 @@ function landSection(fee){
 }
 function fwdSection(fee){
   const c=DATA.current, f=DATA.fwdBill||{}, fk=(DATA.fwd||[]).map(m=>m.key);
-  if(!fk.some(k=>fee.some(d=>(f[d.name]||{})[k]))) return '';
+  if(!fk.some(k=>fee.some(d=>(f[d.name]||{})[k]))&&!fee.some(d=>deptBill(d,[c.key]))) return '';
   const ml=k=>k===c.key?monthLab(k):(((DATA.fwd||[]).find(m=>m.key===k)||{}).label||k), ms=[c.key].concat(fk), val=(d,k)=>k===c.key?deptBill(d,[k]):((f[d.name]||{})[k]||0);
   const R=ms.map(k=>({k,parts:fee.map(d=>({d,v:val(d,k)})).filter(p=>p.v>0)})).map(r=>Object.assign(r,{t:r.parts.reduce((s,p)=>s+p.v,0)}));
   const mx=Math.max(1,...R.map(r=>r.t));
@@ -1524,7 +1524,7 @@ function xeroSection(){
 }
 
 /* ---------- department ---------- */
-function deptPage(dn){
+function deptPage0(dn){
   const d=dep(dn), a=deptAgg(dn), mm=M(), g=goal(), pn=esc(perName()), lab=esc(d.label), c=DATA.current, ks=perMonths(), one=ks.length===1;
   const rows=a.mem.slice().sort((x,y)=>y.a.b-x.a.b);
   const team=teamRowFor(d,a), ref=g?a.tgt:a.bev, tg=tempGP(dn), T=deptTips(d,a,pn);
@@ -3251,7 +3251,7 @@ function divPage(){
   const kp=(l,v,s,c)=>`<div class="kpi"><div class="lab">${l}</div><div class="val ${c||''}">${v}</div>${s?`<div class="sub">${s}</div>`:''}</div>`;
   return `${skFlag}<div class="kpis">${kp('GP (billings)',F(T.gp),pn)}${kp('Net profit',F(T.np),'After overhead allocation',T.np<0?'neg':'')}${kp('ROGP',PC(T.gp?T.np/T.gp:null),'Net profit ÷ GP')}${kp('GP to salary',T.ppl?X(T.gp/T.ppl):'–','Break-even '+mm.be.toFixed(2)+'×'+(goal()?' · target '+mm.tg.toFixed(2)+'×':''))}</div>
   <section class="blk"><div class="hd"><h2>Divisions, ${pn}${INFO('GP is billings from the sales sheet (the block a line sits in decides the department). GP includes the temp desk\'s GP from the sales sheet temp lines. Direct costs are fully loaded salaries (base pay, leave, allowances, super, payroll tax, WorkCover), commission accrued from the sales sheet and SEEK ads posted. Overhead is the pool below, allocated to each fee department in proportion to its fully loaded salaries. ROGP = net profit ÷ GP. Budget columns stay blank until a budget is loaded. * includes the month in progress (estimated cost).','Divisions')}</h2><div class="rt">${anyBud?'Budget loaded':'No budget loaded yet'}</div></div>
-  <div class="tbl"><table class="v2"><thead><tr><th>Department</th><th>GP</th><th>Direct costs</th><th>OP</th><th>Overhead</th><th>NP</th><th>Budget NP</th><th>Variance</th><th>ROGP</th><th>GP to salary</th></tr></thead><tbody>
+  <div class="tbl"><table class="v2"><thead><tr><th>Department</th><th>GP</th><th>Direct costs</th><th>Operating profit</th><th>Overhead</th><th>Net profit</th><th>Budget net profit</th><th>Variance</th><th>ROGP</th><th>GP to salary</th></tr></thead><tbody>
     ${rows.map(row).join('')}
     <tr class="tot"><td>Total</td><td>${F(T.gp)}</td><td${dcTip(T)}>${F(T.dc)}</td><td>${F(T.op)}</td><td>${F(T.oh)}</td><td class="${T.np<0?'neg':''}"${npTip(T)}>${F(T.np)}</td><td>${BL(anyBud?T.bud:null)}</td><td>${anyBud?SG(T.np-T.bud):'<span class="mut">–</span>'}</td><td>${PC(T.gp?T.np/T.gp:null)}</td><td>${T.ppl?X(T.gp/T.ppl):'–'}</td></tr>
   </tbody></table></div></section>
@@ -3289,9 +3289,10 @@ function pplRows(ent,dn){
   });
   ENT=sE;
   return rows.map(r=>{ if(!r.depts){ return null; } const op=r.b-r.ca-r.c-r.ad, np=op-r.oh;
-    return Object.assign(r,{op,np,rogp:r.b?np/r.b:null,g2s:r.c?r.b/r.c:null,bud:r.id?budPerson(r.id,ks):null});}).filter(Boolean);
+    const ohp=!r.line&&!r.c&&r.notes.some(n=>/cost in overhead/.test(n));   /* leadership billings: their cost sits in overhead */
+    return Object.assign(r,{op,np,line:r.line||ohp,ohp,rogp:r.b&&!ohp?np/r.b:null,g2s:r.c?r.b/r.c:null,bud:r.id?budPerson(r.id,ks):null});}).filter(Boolean);
 }
-function pplPage(){
+function pplPage0(){
   const pn=esc(perName()), ds=deptsOf(ENT).filter(d=>d.fee);
   if(PDEPT&&!ds.some(d=>d.name===PDEPT)) PDEPT='';
   let rows=PMODE==='mon'?winRun(winFlat(),()=>pplRows(ENT,PDEPT)):pplRows(ENT,PDEPT);
@@ -3299,8 +3300,8 @@ function pplPage(){
   rows=rows.filter(r=>!r.line).sort(srt).concat(rows.filter(r=>r.line));
   const T=rows.reduce((t,r)=>{['b','c','ca','ad','op','oh','np'].forEach(f=>t[f]+=r[f]||0); return t;},{b:0,c:0,ca:0,ad:0,op:0,oh:0,np:0});
   const fil=`<div class="pfil"><span class="lb">Department</span><button type="button" data-pd="" class="${PDEPT?'':'on'}">All</button>${ds.map(d=>`<button type="button" data-pd="${esc(d.name)}" class="${PDEPT===d.name?'on':''}">${esc(d.label)}</button>`).join('')}</div>
-    <div class="pfil"><span class="lb">Show</span>${[['tot','This period'],['mon','Month by month']].map(([v,t])=>`<button type="button" data-pm="${v}" class="${PMODE===v?'on':''}">${t}</button>`).join('')}
-    ${PMODE==='tot'?`<span class="lb" style="margin-left:12px">Sort</span>${[['np','Net profit'],['gp','GP'],['g2s','GP to salary'],['nm','Name']].map(([v,t])=>`<button type="button" data-ps="${v}" class="${PSORT===v?'on':''}">${t}</button>`).join('')}`:''}</div>`;
+    <div class="pfil"><span class="lb">Show</span>${[['tot',0,'Selected period'],['tot',3,'Rolling 3 months'],['tot',6,'Rolling 6 months'],['mon',0,'Month by month']].map(([v,r,t])=>`<button type="button" data-pm="${v}" data-roll="${r}" class="${PMODE===v&&(v==='mon'||ROLLD===r)?'on':''}">${t}</button>`).join('')}
+    ${PMODE!=='mon'?`<span class="lb" style="margin-left:12px">Sort</span>${[['np','Net profit'],['gp','GP'],['g2s','GP to salary'],['nm','Name']].map(([v,t])=>`<button type="button" data-ps="${v}" class="${PSORT===v?'on':''}">${t}</button>`).join('')}`:''}</div>`;
   const nm=r=>`<b style="color:var(--ink)">${esc(r.name)}</b>${r.est?'*':''}<small>${esc(r.depts.join(', '))}${r.notes.length?' · '+esc(r.notes.join('; ')):''}</small>`;
   const info='One row per person across every department block they bill in. GP from the sales sheet; salary is fully loaded (base pay, leave, allowances, super, payroll tax, WorkCover); commission is accrued from the sales sheet; overhead is their share of the pool by fully loaded salary. Net profit = GP less salary, commission, SEEK ads and overhead; ROGP = net profit ÷ GP. Totals agree to the Divisions tab. * includes the month in progress (estimated cost).';
   if(PMODE==='mon'){
@@ -3314,7 +3315,7 @@ function pplPage(){
   const anyBud=rows.some(r=>r.bud!=null);
   const tip=r=>CALC(esc(r.name),pn,[['GP (billings)',F(r.b)],['Less fully loaded salary',F(-r.c)],['Less commission (accrued)',F(-r.ca)],['Less SEEK ads posted',F(-r.ad)],['= Operating profit',F(r.op)],['Less overhead (by salary)',F(-r.oh)],['= Net profit',F(r.np),'s'],['ROGP',PC(r.rogp)],['GP to salary',r.g2s==null?'–':X(r.g2s)]]);
   return `<section class="blk"><div class="hd"><h2>People, ${pn}${INFO(info,'People')}</h2><div class="rt">${rows.filter(r=>!r.line).length} people</div></div>${fil}
-    <div class="tbl"><table class="v2"><thead><tr><th>Person</th><th>GP</th><th>Salary</th><th>GP to salary</th><th>Commission</th><th>SEEK ads</th><th>OP</th><th>Overhead</th><th>NP</th><th>ROGP</th>${anyBud?'<th>Budget GP</th>':''}</tr></thead><tbody>
+    <div class="tbl"><table class="v2"><thead><tr><th>Person</th><th>GP</th><th>Salary</th><th>GP to salary</th><th>Commission</th><th>SEEK ads</th><th>Operating profit</th><th>Overhead</th><th>Net profit</th><th>ROGP</th>${anyBud?'<th>Budget GP</th>':''}</tr></thead><tbody>
     ${rows.map(r=>`<tr${r.line?' class="rec"':''}><td>${nm(r)}</td><td>${F(r.b)}</td><td>${r.c?F(r.c):'<span class="mut">–</span>'}</td><td class="pill">${r.g2s==null?'<span class="mut">–</span>':`<span class="st ${mvc(r.g2s)}">${X(r.g2s)}</span>`}</td><td>${F(r.ca)}</td><td>${F(r.ad)}</td><td>${F(r.op)}</td><td>${F(r.oh)}</td><td class="${r.np<0?'neg':''}"${tip(r)}>${F(r.np)}</td><td>${PC(r.rogp)}</td>${anyBud?`<td>${BL(r.bud)}</td>`:''}</tr>`).join('')}
     <tr class="tot"><td>Total</td><td>${F(T.b)}</td><td>${F(T.c)}</td><td>${T.c?X(T.b/T.c):'–'}</td><td>${F(T.ca)}</td><td>${F(T.ad)}</td><td>${F(T.op)}</td><td>${F(T.oh)}</td><td>${F(T.np)}</td><td>${PC(T.b?T.np/T.b:null)}</td>${anyBud?'<td></td>':''}</tr>
     </tbody></table></div></section>`;
@@ -3326,7 +3327,7 @@ function heatSection(fee){
   if(!rows.length) return '';
   const pick=rows.length>8?rows.slice(0,4).concat(rows.slice(-4)):rows;
   return `<section class="blk" id="sec-ppl"><div class="hd"><h2>People: highest and lowest net profit, ${pn}${INFO('Net profit after salary, commission, SEEK ads and the salary-weighted overhead share. The full list is on the People tab.','People')}</h2><div class="rt"><button type="button" class="lnkb" data-gotab="ppl">All ${rows.length} people →</button></div></div>
-    <div class="tbl"><table class="v2"><thead><tr><th>Person</th><th>GP</th><th>GP to salary</th><th>NP</th><th>ROGP</th></tr></thead><tbody>
+    <div class="tbl"><table class="v2"><thead><tr><th>Person</th><th>GP</th><th>GP to salary</th><th>Net profit</th><th>ROGP</th></tr></thead><tbody>
     ${pick.map(r=>`<tr><td><b style="color:var(--ink)">${esc(r.name)}</b><small>${esc(r.depts.join(', '))}</small></td><td>${F(r.b)}</td><td class="pill">${r.g2s==null?'–':`<span class="st ${mvc(r.g2s)}">${X(r.g2s)}</span>`}</td><td class="${r.np<0?'neg':''}">${F(r.np)}</td><td>${PC(r.rogp)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
 }
@@ -3334,7 +3335,7 @@ function heatSection(fee){
 /* ---------- Team leaders: every team's billings (no pay or cost for other teams) ---------- */
 function allSales(){
   const ks=perMonths(), pn=esc(perName()), ms=DATA.months, last=ks[ks.length-1], lm=ms.find(m=>m.key===last)||ms[ms.length-1];
-  const qm=ms.filter(m=>m.q===lm.q).map(m=>m.key), qn=lm.fq||lm.q;
+  const qm=ms.filter(m=>m.q===lm.q).map(m=>m.key), qn=fqLab(lm.q);
   const ds=deptsOf(ENT).filter(d=>d.fee).map(d=>{const a=deptAgg(d.name); return {d,b:a.b,bud:budSum(ENT,d.name,ks,'gp'),n:a.mem.filter(e=>e.a.b>0).length};}).filter(r=>r.b||r.n);
   const own=new Set(MYD()), pm={};
   DATA.emps.forEach(e=>{const d=dep(e.dept); if(!d||d.ent!==ENT||!d.fee) return; const b=ks.reduce((s,k)=>s+(e.bill[k]||0),0), qb=qm.reduce((s,k)=>s+(e.bill[k]||0),0), q=(e.qtr||{})[lm.q]||{};
@@ -3381,7 +3382,7 @@ function uRogp(){
   if(!rows.length) return '';
   const T=rows.reduce((t,r)=>{['perm','c','cm','op','oh','ct'].forEach(f=>t[f]+=r[f]); return t;},{perm:0,c:0,cm:0,op:0,oh:0,ct:0});
   return `<section class="blk"><div class="hd"><h2>GP to salary and ROGP, ${pn}${INFO('Permanent fees (GP) for each recruiter against fully loaded payroll cost; overhead is the LLC\'s Xero cost of sales and non-payroll overhead shared in proportion to payroll cost. ROGP = net profit ÷ GP. US dollars.','North America')}</h2><div class="rt">US$</div></div>
-    <div class="tbl"><table class="v2"><thead><tr><th>Recruiter</th><th>GP</th><th>Salary</th><th>GP to salary</th><th>Commission</th><th>OP</th><th>Overhead</th><th>NP</th><th>ROGP</th></tr></thead><tbody>
+    <div class="tbl"><table class="v2"><thead><tr><th>Recruiter</th><th>GP</th><th>Salary</th><th>GP to salary</th><th>Commission</th><th>Operating profit</th><th>Overhead</th><th>Net profit</th><th>ROGP</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td><b style="color:var(--ink)">${esc(r.name)}</b>${r.est?'*':''}${r.sup?'<small>desk support</small>':''}</td><td>${FU(r.perm)}</td><td>${FU(r.c)}</td><td>${r.c?X(r.perm/r.c):'–'}</td><td>${FU(r.cm)}</td><td>${FU(r.op)}</td><td>${FU(r.oh)}</td><td class="${r.ct<0?'neg':''}">${FU(r.ct)}</td><td>${PC(r.perm?r.ct/r.perm:null)}</td></tr>`).join('')}
     <tr class="tot"><td>Total</td><td>${FU(T.perm)}</td><td>${FU(T.c)}</td><td>${T.c?X(T.perm/T.c):'–'}</td><td>${FU(T.cm)}</td><td>${FU(T.op)}</td><td>${FU(T.oh)}</td><td>${FU(T.ct)}</td><td>${PC(T.perm?T.ct/T.perm:null)}</td></tr>
     </tbody></table></div></section>`;
@@ -3518,7 +3519,7 @@ function paint(){
     RT=p.rep; reportPaint();
   } else {
     if(VIEW==='live'&&!PER) PER='CUR';
-    TAB=p.tab; salesPaint(); divCrumb(p);
+    TAB=p.tab; salesPaint(); divCrumb(p); kexp();
   }
   intro(p); railRender(); perRender(); histOnce();
 }
@@ -3527,7 +3528,8 @@ function paint(){
 function shellOnce(){
   if(document.getElementById('rail')) return;
   document.body.classList.add('ws');
-  document.head.insertAdjacentHTML('beforeend','<style>body.ws .kpis.k6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1280px){body.ws .kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){body.ws .kpis.k6{grid-template-columns:1fr 1fr}}.dvnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px}.dvnav .dvback{font:650 13px var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap}.dvnav .dvback:hover{text-decoration:underline}.dvnav .dvlab{font:600 11.5px var(--sans);color:var(--mid);text-transform:uppercase;letter-spacing:.06em}.dvpills{display:flex;flex-wrap:wrap;gap:6px}.dvpills a{border:1px solid var(--line);background:#fff;color:var(--ink);font:600 12.5px var(--sans);border-radius:60px;padding:5px 13px;text-decoration:none;white-space:nowrap}.dvpills a:hover{border-color:var(--ink)}.dvpills a.on{background:var(--brand);border-color:var(--brand);color:#fff}.dvpills a i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}.dvhint{font-size:12.5px;color:var(--mid);margin:-4px 0 12px}table.heat td.hzc{min-width:62px}table.v2 tr.grp td:first-child{background:#f1f5f2}</style>');
+  document.head.insertAdjacentHTML('beforeend','<style id="xpcss">'+xpCss()+'</style>');
+  document.head.insertAdjacentHTML('beforeend','<style>body.ws .kpis.k6{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:1280px){body.ws .kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){body.ws .kpis.k6{grid-template-columns:1fr 1fr}}.dvnav{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 18px;padding:10px 14px;background:#fff;border:1px solid var(--line);border-radius:12px}.dvnav .dvback{font:650 13px var(--sans);color:var(--ink);text-decoration:none;white-space:nowrap}.dvnav .dvback:hover{text-decoration:underline}.dvnav .dvlab{font:600 11.5px var(--sans);color:var(--mid);text-transform:uppercase;letter-spacing:.06em}.dvpills{display:flex;flex-wrap:wrap;gap:6px}.dvpills a{border:1px solid var(--line);background:#fff;color:var(--ink);font:600 12.5px var(--sans);border-radius:60px;padding:5px 13px;text-decoration:none;white-space:nowrap}.dvpills a:hover{border-color:var(--ink)}.dvpills a.on{background:var(--brand);border-color:var(--brand);color:#fff}.dvpills a i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}.dvhint{font-size:12.5px;color:var(--mid);margin:-4px 0 12px}table.heat td.hzc{min-width:62px}table.v2 tr.grp td:first-child{background:#f1f5f2}.kpi .kx{font-size:11.5px;line-height:1.35;color:var(--mid);margin-top:7px}.kpi.lead .kx{color:#d8e8dc}.gstack{display:flex;flex-direction:column;gap:18px;min-width:0}.gstack>.blk{margin:0}.g2:has(>.gstack){align-items:start}</style>');
   const rail=document.createElement('aside'); rail.id='rail'; rail.className='rail'; rail.setAttribute('aria-label','Workspace navigation');
   const wl=document.querySelector('.wlogo'), tl=document.querySelector('header.top .logo');
   rail.innerHTML=`<div class="rbrand">${wl?wl.outerHTML:'<b>WOODS &amp; CO</b>'}</div><div id="railNav"></div><div class="rbottom"><span>Prepared by</span>${tl?tl.outerHTML:'<b>THE CO.</b>'}</div>`;
@@ -3552,6 +3554,7 @@ function shellOnce(){
     if(ev.target.closest('#menuBtn')){ NAVOPEN=!NAVOPEN; document.body.classList.toggle('navopen',NAVOPEN); return; }
     if(ev.target.closest('#navback')){ NAVOPEN=false; document.body.classList.remove('navopen'); return; }
     const pm=ev.target.closest('[data-pmode]'); if(pm){ setPerMode(pm.dataset.pmode); return; }
+    const rl=ev.target.closest('[data-roll]'); if(rl){ ROLLD=+rl.dataset.roll||0; const y=window.scrollY; paint(); window.scrollTo({top:y}); return; }
     const dm=ev.target.closest('[data-dmeas]'); if(dm){ DMEAS=dm.dataset.dmeas; const y=window.scrollY; paint(); window.scrollTo({top:y}); }
   });
   document.addEventListener('change',ev=>{
@@ -3575,7 +3578,7 @@ function intro(p){
     trend:'Trading trends',div:'Divisions',ppl:'People',fwd:'Forward starts',pace:'Pace and targets',comm:'Commission',seek:'SEEK advertising',
     glo:'Definitions',chk:'Data checks',upl:'Placements',uchk:'Checks',tppl:'Team people',all:'All teams',cmp:'Entity comparison',
     'rep:dash':'Month-end report','rep:pl':'Profit and loss','rep:bs':'Balance sheet','rep:cf':'Cash flow summary','rep:apar':'Debtors and creditors','rep:calc':'How the numbers are calculated'};
-  const pn=p.rep?rPN():(ENT==='U'?uPerName():perName());
+  const pn=p.rep?rPN():(ENT==='U'?uPerName():ROLLD&&rollOn(p)&&!(p.id==='ppl'&&PMODE==='mon')?rollName(rollKeys(ROLLD),ROLLD):perName());
   const S={home:ENT==='U'?'Permanent fees against payroll cost by recruiter, in US dollars, with GP to salary and ROGP.':NARROW()?'Where the team stands this month, who needs a hand and what is booked to start.':ENT==='G'?'Every entity side by side in A$, each against its own multiples.':'Trading for the period, the pressure points by division and the last closed month across the entities.',
     trend:'Billings, GP to salary and contribution by department, month by month.',div:'GP to net profit and ROGP by division, with the overhead pool behind it.',
     ppl:'Each person\'s GP, salary, overhead share, net profit and ROGP.',fwd:'Placements already on the sales sheet for the months ahead.',
@@ -3635,7 +3638,7 @@ function v2Page(){
     case 'div': return divPage();
     case 'ppl': return pplPage();
     case 'fwd': return NARROW()?(fwdSection(fee)||'<div class="enote">Nothing is on the sales sheet for the coming months yet.</div>'):(fwdSection(fee)+fwdNote(fee)||'<div class="enote">Nothing is on the sales sheet for the coming months yet.</div>');
-    case 'pace': return MODE==='live'&&PER==='CUR'?((landSection(fee)+trackSection(fee))||paceResult(fee)):paceResult(fee);
+    case 'pace': return pacePage(fee);
     case 'comm': return quarterSection()||'<div class="enote">No quarterly targets or commission on the sales sheet for this period.</div>';
     case 'seek': return seekSection([ENT])||'<div class="enote">No SEEK advertising loaded for this entity.</div>';
     case 'glo': return gloPage();
@@ -3710,7 +3713,7 @@ function ownerHome(){
   const agenda=ag.length?panel('Needs a decision','The questions the numbers raise this period. Each opens the report behind it.',`<div class="agenda">${ag.map(x=>`<div class="arow"><div><b>${x.t}</b><span>${x.d}</span></div><a href="#" class="tlink" data-page="${x.a}"${x.ent?` data-ent="${x.ent}"`:''}>${x.l} ›</a></div>`).join('')}</div>`):'';
   const reps=[['trend','Trading trends','Monthly history and run rate'],['comm','Commission','Quarterly targets and outcomes'],['ppl','People','GP, salary and ROGP by person'],['rep:dash','Month-end report','Finished months, P&L, balance sheet, cash']];
   return `<div class="kpis k6">${cards}</div>
-    <div class="g2">${panel('Division performance',esc(es)+' · '+pn+' · A$',divBody)}${outlook}</div>
+    <div class="g2">${panel('Division performance',esc(es)+' · '+pn+' · A$',divBody)}<div class="gstack">${outlook}${cashPanel()}</div></div>
     ${agenda}${ovCharts(fee)}${closed}
     ${panel('Supporting reports','',`<div class="rcards">${reps.map(([id,t,s])=>`<a href="#" class="rcard" data-page="${id}"><b>${t} ↗</b><small>${s}</small></a>`).join('')}</div>`)}`;
 }
@@ -3731,7 +3734,7 @@ function leadHome(){
     :'<div class="enote">Everyone on the team is at or above '+word()+' for this period.</div>';
   const ms=DATA.months, last=perMonths().slice(-1)[0], lm=ms.find(m=>m.key===last)||ms[ms.length-1], qm=ms.filter(m=>m.q===lm.q).map(m=>m.key);
   const q=mem.map(e=>({e,qb:qm.reduce((s,k)=>s+(e.bill[k]||0),0),t:((e.qtr||{})[lm.q]||{}).target||0})).filter(x=>x.t).sort((x,y)=>y.qb/y.t-x.qb/x.t);
-  const qBody=q.length?`<div class="clist">${q.map(x=>`<div class="crow"><span class="cname">${esc(x.e.name)}</span><span class="ctrack"><span class="cbar ${x.qb<x.t?'':'ok'}" style="width:${Math.min(100,x.qb/x.t*100).toFixed(1)}%"></span></span><b>${PC(x.qb/x.t).replace('.0%','%')}</b></div>`).join('')}</div><p class="fnote">${esc(lm.fq||lm.q)}: GP to date against each person's quarter target.</p>`
+  const qBody=q.length?`<div class="clist">${q.map(x=>`<div class="crow"><span class="cname">${esc(x.e.name)}</span><span class="ctrack"><span class="cbar ${x.qb<x.t?'':'ok'}" style="width:${Math.min(100,x.qb/x.t*100).toFixed(1)}%"></span></span><b>${PC(x.qb/x.t).replace('.0%','%')}</b></div>`).join('')}</div><p class="fnote">${esc(fqLab(lm.q))}: GP to date against each person's quarter target.</p>`
     :'<div class="enote">No quarter targets on the sales sheet for this team.</div>';
   const pr=pplRows(ENT,own[0].name).filter(r=>!r.line).sort((x,y)=>y.b-x.b);
   const wl=`<div class="tbl"><table class="v2"><thead><tr><th>Consultant</th><th>GP</th><th>GP to salary</th><th>NP</th></tr></thead><tbody>${pr.map(r=>`<tr><td><b style="color:var(--ink)">${esc(r.name)}</b></td><td>${F(r.b)}</td><td class="pill">${r.g2s==null?'–':`<span class="st ${mvc(r.g2s)}">${X(r.g2s)}</span>`}</td><td class="${r.np<0?'neg':''}">${F(r.np)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -3977,6 +3980,201 @@ function histOnce(){
   if(HINIT) return; HINIT=true;
   try{ history.replaceState({wd:1,page:PAGE,ent:ENT},''); }catch(e){}
   window.addEventListener('popstate',ev=>{ const s=ev.state; if(!s||!s.wd||!DATA) return; HNAV=true; try{ goPage(s.page,s.ent); } finally{ HNAV=false; } });
+}
+
+/* ---------- rolling 3 and 6 months on the pages that show people (Jackson, 1 Dec 2026) ----------
+   People, each department's page and Pace & targets can show the three or six months ending with the selected
+   period. A month still in progress is left out, so the figures are whole months only. */
+var ROLLD=0, ROLL=0, PNAME='';
+function rollKeys(n){
+  const all=allMonths().filter(m=>m.key>=WIN_FROM).map(m=>m.key), sel=perMonths0();
+  let end=sel[sel.length-1];
+  if(MODE==='live'&&end===DATA.current.key){ const j=all.indexOf(end); if(j>0) end=all[j-1]; }
+  const i=all.indexOf(end); return i<0?sel:all.slice(Math.max(0,i-n+1),i+1);
+}
+function rollName(ks,n){ const e=ks[ks.length-1]; return n+' months to '+monthLab(e)+' ('+(ks.length>1?wMon(ks[0])+' to ':'')+wMon(e)+(ks.length<n?', '+ks.length+' month'+(ks.length===1?'':'s')+' of data':'')+')'; }
+function rollRun(n,fn){
+  if(!n) return fn();
+  const ks=rollKeys(n), sP=PER, sN=PNAME, sR=ROLL; PER=ks[ks.length-1]; PNAME=rollName(ks,n); ROLL=n;
+  try{ return winRun(ks,fn); } finally{ PER=sP; PNAME=sN; ROLL=sR; }
+}
+function rollOn(p){ return !!p&&ENT!=='G'&&ENT!=='U'&&(!!p.dept||['ppl','pace','tppl'].includes(p.id)); }
+function rollBar(){
+  const b=(v,t)=>`<button type="button" data-roll="${v}" class="${ROLLD===v?'on':''}">${t}</button>`;
+  return `<div class="pfil"><span class="lb">Show</span>${b(0,'Selected period')}${b(3,'Rolling 3 months')}${b(6,'Rolling 6 months')}</div>`
+    +(ROLLD&&MODE==='live'&&perMonths0().includes(DATA.current.key)?`<p class="dvhint">${esc(monthLab(DATA.current.key))} is still in progress, so the rolling figures end with ${esc(monthLab(rollKeys(ROLLD).slice(-1)[0]))}.</p>`:'');
+}
+/* the period name, or the rolling months while a rolling page is drawn */
+function perName(){
+  if(PKS&&PNAME) return PNAME;
+  const ms=DATA.months, k=perMonths();
+  const lab=kk=>(ms.find(m=>m.key===kk)||{label:monthLab(kk)}).label;
+  if(PER==='YTD') return DATA.fy+' to date: '+lab(k[0]).split(' ')[0]+' to '+lab(k[k.length-1])+(k.includes(DATA.current.key)?', to date':'');
+  if(isQ(PER)) return PER+' '+DATA.fy+' ('+lab(k[0])+(k.length>1?' to '+lab(k[k.length-1]):'')+(k.includes(DATA.current.key)?', to date':'')+')';
+  if(PER==='QTD') return 'Quarter to date ('+lab(k[0])+(k.length>1?' to '+lab(k[k.length-1]):'')+')';
+  return lab(k[0])+(k[0]===DATA.current.key?' to date':'');
+}
+function pplPage(){
+  if(PMODE==='mon') return pplPage0();
+  return rollRun(ROLLD,pplPage0);
+}
+function deptPage(dn){
+  const d=dep(dn); if(!d||!d.fee) return deptPage0(dn);
+  return rollBar()+rollRun(ROLLD,()=>deptPage0(dn));
+}
+function pacePage(fee){
+  if(MODE==='live'&&PER==='CUR'&&!ROLLD) return rollBar()+((landSection(fee)+trackSection(fee))||paceResult(fee));
+  return rollBar()+rollRun(ROLLD,()=>paceResult(fee));
+}
+
+/* quarter names as the dashboard uses them: Q2 FY27 (Oct to Dec 2026) */
+function kAdd(k,n){ let y=+k.slice(0,4), m=+k.slice(5,7)-1+n; y+=Math.floor(m/12); m=((m%12)+12)%12; return y+'-'+(m<9?'0':'')+(m+1); }
+function fqLab(q){
+  const ms=allMonths().filter(m=>m.q===q); if(!ms.length) return q;
+  const x=/^(FY\d+) (Q\d)/.exec(ms[0].fq||''); if(!x) return q;
+  const a=ms[0].key, b=kAdd(a,2); return x[2]+' '+x[1]+' ('+wMon(a)+' to '+wMon(b)+' '+b.slice(0,4)+')';
+}
+
+/* cash and debtors beside the outlook: latest Xero balance sheet and aged receivables and payables */
+function cashPanel(){
+  if(ENT==='G'||ENT==='U'||!DATA.ents[ENT]) return '';
+  const bk=Object.keys(((DATA.bs||{})[ENT])||{}).sort().pop(), ak=Object.keys(((DATA.aged||{})[ENT])||{}).sort().pop();
+  const B=bk?bsAt(ENT,bk):null, A=ak?DATA.aged[ENT][ak]:null; if(!B&&!A) return '';
+  const ar=A?sumB(A.ar.b):0, ap=A?sumB(A.ap.b):0, o60=A?(A.ar.b[3]||0)+(A.ar.b[4]||0):0;
+  const row=(l,v,s,c)=>`<div class="wp"><span>${l}${s?` <em class="mut" style="font-style:normal;font-size:12px">${s}</em>`:''}</span><strong class="${c||''}">${v}</strong></div>`;
+  return panel('Cash and debtors',(B&&B.d?'Bank at '+esc(dLong(B.d)):bk?'Bank at '+esc(kEnd(bk)):'')+(A&&A.asAt?(B?' · ':'')+'debtors and creditors at '+esc(dLong(A.asAt)):'')+' · from Xero',
+    (B?row('Cash at bank',F(B.T.bank),'',B.T.bank<0?'neg':''):'')
+    +(A?row('Debtors',F(ar),A.ar.n+' invoices')
+      +row('of which over 60 days',F(o60),ar?PC(o60/ar):'',o60>0?'neg':'')+row('Creditors',F(ap),A.ap.n+' bills'):'')
+    +`<p class="fnote">${plink('rep:cf','Cash flow')} &nbsp; ${plink('rep:apar','Debtors and creditors')}</p>`);
+}
+
+/* plain-English lines under the headline figures (live pages) */
+function kexp(){
+  if(MODE!=='live') return;
+  const mm=(()=>{try{return M();}catch(e){return null;}})(), tg=mm?mm.tg.toFixed(2)+'×':'the target';
+  const X_={'GP to salary':'GP earned for each $1 of fully loaded salary','ROGP':'Profit kept from each $1 of GP','Net profit':'GP less salaries, commission, ads and a share of overhead',
+    'Gap to target':'GP above or below salary × '+tg,'Gap to target to date':'GP above or below salary to date × '+tg,'Projected month-end':'Billed so far plus the recent daily rate for the days left',
+    'Fee-team salary':'Wages, leave, super, payroll tax and WorkCover of the fee earners','Fee earners':'People judged on their own billings'};
+  document.querySelectorAll('#content .kpi').forEach(k=>{ const l=k.querySelector('.lab'); if(!l||k.querySelector('.kx')) return;
+    const t=[...l.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); const x=X_[t]; if(x) k.insertAdjacentHTML('beforeend',`<div class="kx">${esc(x)}</div>`); });
+}
+
+/* tooltips open on a tap as well as on hover (tablets and phones) */
+function bindTips(){
+  if(!tipEl){tipEl=document.createElement('div');tipEl.className='tip';tipEl.setAttribute('role','tooltip');document.body.appendChild(tipEl);
+    window.addEventListener('scroll',()=>{if(Math.abs(window.scrollY-tipY)>4) tipEl.style.display='none';},{passive:true});
+    document.addEventListener('pointerdown',ev=>{ if(ev.pointerType!=='mouse'&&!ev.target.closest('[data-tip]')&&!ev.target.closest('.tip')) tipEl.style.display='none'; });}
+  const show=(el,ev)=>{const h=TIPS[+el.dataset.tip]; if(h==null) return; tipY=window.scrollY;
+    tipEl.innerHTML=h; tipEl.style.left='0px'; tipEl.style.top='0px'; tipEl.style.display='block';
+    const r=el.getBoundingClientRect(), t=tipEl.getBoundingClientRect(), W=window.innerWidth, H=window.innerHeight;
+    const cx=(ev&&ev.clientX!=null&&r.width>420)?ev.clientX:r.left+r.width/2;
+    let x=cx-t.width/2, y=r.top-t.height-10;
+    if(y<8){ y=r.bottom+10;
+      if(y+t.height>H-8){ y=Math.max(8,Math.min(r.top+r.height/2-t.height/2,H-t.height-8));
+        const wide=ev&&ev.clientX!=null&&r.width>420, L=wide?ev.clientX:r.left, R=wide?ev.clientX:r.right;
+        x=R+16+t.width<=W-8?R+16:L-t.width-16; } }
+    x=Math.max(8,Math.min(x,W-t.width-8)); tipEl.style.left=x+'px'; tipEl.style.top=y+'px';};
+  const hide=()=>{tipEl.style.display='none';};
+  document.querySelectorAll('[data-tip]').forEach(el=>{ if(el.dataset.tb)return; el.dataset.tb='1';
+    if(!el.hasAttribute('tabindex'))el.tabIndex=0;
+    el.addEventListener('mouseenter',ev=>show(el,ev)); el.addEventListener('mouseleave',hide);
+    el.addEventListener('focus',()=>show(el)); el.addEventListener('blur',hide);
+    el.addEventListener('pointerup',ev=>{ if(ev.pointerType!=='mouse'){ show(el,ev); } }); });
+}
+
+/* ---------- exports as reports (Jackson, 1 Dec 2026) ----------
+   PDF and HTML share one report: a cover with the contents, then numbered sections, each opening on a new page with a
+   one-line description. Summary, divisions and people (the profitability focus), then the Xero statements. The app's
+   controls, links and coloured cards give way to a plain printed look; charts are kept at a width that fits A4. */
+function xpCss(){ return `.xr .kpis>.kpi:first-child,.xr .kpi.lead{background:#fff!important;border:1px solid #d9dfdb!important;border-top:4px solid var(--deep)!important;color:var(--ink)!important}
+.xr .kpis>.kpi:first-child .lab,.xr .kpis>.kpi:first-child .val,.xr .kpi.lead .lab,.xr .kpi.lead .val{color:var(--ink)!important}
+.xr .kpis>.kpi:first-child .sub,.xr .kpi.lead .sub{color:var(--body)!important}
+.xr .kpis>.kpi:first-child .chip.dn,.xr .kpi.lead .chip.dn{background:var(--loss-bg)!important;color:var(--loss)!important}.xr .kpis>.kpi:first-child .chip.up,.xr .kpi.lead .chip.up{background:var(--gain-bg)!important;color:var(--gain)!important}
+.xr td:first-child,.xr th:first-child{padding-left:10px!important}.xr td:last-child,.xr th:last-child{padding-right:10px!important}.xr .blk>.hd .rt{padding-right:2px}
+.xr .kpi{box-shadow:none!important;border:1px solid #d9dfdb!important;border-radius:6px!important;min-height:0!important}
+.xr a{color:inherit!important;text-decoration:none!important;pointer-events:none}.xr a [aria-hidden]{display:none}
+.xr .blk{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0 0 30px!important;border-radius:0!important}
+.xr .blk>.hd{border-bottom:1px solid #cbd3ce;padding-bottom:7px;margin-bottom:14px}.xr .blk>.hd h2{font-size:17px;letter-spacing:-.01em}
+.xr .pnl>.hd{border-bottom:1px solid #cbd3ce}
+.xr .chc{border:1px solid #e1e6e3!important;border-radius:6px!important;box-shadow:none!important;background:#fff!important;padding:12px 14px!important}
+.xr .pfil,.xr .dvnav,.xr .mtog,.xr .vtog,.xr .lnkb,.xr .rcards,.xr .dvhint,.xr .xbtn,.xr .info,.xr .snav,.xr .rnav,.xr .kx{display:none!important}
+.xr .tbl{border:1px solid #e1e6e3;border-radius:6px;box-shadow:none!important}
+.xr table thead th{background:#f3f6f4!important;color:var(--ink)!important}
+.xr tr.tot td{border-top:1.5px solid var(--ink)!important;font-weight:700}
+.xr .xp-h{display:flex;align-items:baseline;gap:16px;font-size:28px;font-weight:800;border-bottom:3px solid var(--brand);padding-bottom:10px;margin:0 0 10px}
+.xr .xp-h .n{color:var(--brand);font-size:28px;min-width:26px}
+.xr .xp-lede{color:var(--body);font-size:13.5px;margin:0 0 22px;max-width:760px}
+.xr .xp-toc ol{list-style:none;margin:0;padding:0;max-width:560px}
+.xr .xp-toc li{display:flex;gap:16px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);font-size:16px;color:var(--ink)}
+.xr .xp-toc li b{color:var(--brand);min-width:22px}.xr .xp-toc a{pointer-events:auto}
+.xr .xp-tk{font:700 11.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--body);margin:34px 0 8px}
+.xr .xp-pf{font-size:14px;color:var(--body);margin-top:10px}
+body.xstatic{background:#e8ebe9}
+body.xstatic .xr{max-width:1060px;margin:0 auto}
+body.xstatic .xp-cover,body.xstatic .xp-page{background:#fff;border:1px solid #dadfdc;border-radius:6px;padding:46px 54px 40px;margin:0 0 28px;box-shadow:0 2px 12px rgba(20,40,30,.06)}
+body.xstatic .xp-cover{min-height:900px}
+body.xstatic .xp-top{position:sticky;top:0;z-index:5;background:rgba(232,235,233,.96);padding:10px 0;margin-bottom:14px;font-size:13px;color:var(--body);display:flex;flex-wrap:wrap;gap:6px 16px}
+body.xstatic .xp-top a{color:var(--deep);text-decoration:none;font-weight:600}
+@media print{body.xstatic{background:#fff}body.xstatic .xp-top{display:none}body.xstatic .xp-cover,body.xstatic .xp-page{border:0;box-shadow:none;border-radius:0;padding:0;margin:0}body.xstatic .xr{max-width:none}.xr .xp-page{break-before:page}.xr .blk>.hd,.xr .xp-h,.xr .xp-lede{break-after:avoid}.xr .chc,.xr .kpis{break-inside:avoid}}
+.xr .xp-top a{pointer-events:auto;color:var(--deep)!important}`; }
+function xpSections(withCalc){
+  const L=[{id:'dash',t:'Summary',d:'Headline results for the period, the trend against the months before, cash and debtors.'}];
+  if(ENT==='U') L.push({id:'usa',t:'Recruiters',d:'Permanent fees against fully loaded payroll cost for each recruiter, with GP to salary and return on GP. US dollars.'});
+  else if(ENT==='G') L.push({id:'grp',t:'Entities',d:'Each entity side by side in A$, against its own break-even and target multiples.'});
+  else L.push({id:'div',t:'Divisions',d:'GP to net profit for each division: direct costs, then a share of overhead in proportion to fully loaded salary.'},
+              {id:'ppl',t:'People',d:'Each fee earner\'s GP, fully loaded salary, commission, overhead share, net profit and return on GP.'});
+  L.push({id:'pl',t:'Profit and loss',d:'The Xero profit and loss for the period, with the comparative period and the year to date.'},
+    {id:'bs',t:'Balance sheet',d:'The Xero balance sheet at the end of the period.'},
+    {id:'cf',t:'Cash flow',d:'Cash received and paid in the period, from Xero, reconciled to the movement in cash at bank.'},
+    {id:'apar',t:'Debtors and creditors',d:'Amounts owed to and by the business at the end of the period, by age, from Xero.'});
+  if(withCalc) L.push({id:'calc',t:'How the numbers are calculated',d:'The sources, multiples and reconciliations behind the figures.'});
+  return L;
+}
+function xpBody(id){
+  TIPS.length=0;
+  if(id==='dash') return dashPage(); if(id==='pl') return plPage(); if(id==='bs') return bsPage(); if(id==='cf') return cfPage();
+  if(id==='apar') return aparPage(); if(id==='calc') return calcPage(); if(id==='div') return divPage();
+  if(id==='ppl'){ const s=[PMODE,PDEPT,PSORT,ROLLD]; PMODE='tot'; PDEPT=''; PSORT='np'; ROLLD=0;
+    try{ return pplPage0().replace(/<div class="pfil">[\s\S]*?<\/div>/g,''); } finally{ PMODE=s[0]; PDEPT=s[1]; PSORT=s[2]; ROLLD=s[3]; } }
+  if(id==='usa'||id==='grp'){ const sT=TAB; TAB='sum'; try{ salesPaint(); return document.getElementById('content').innerHTML; } finally{ TAB=sT; } }
+  return '';
+}
+function fullReport(withCalc){
+  const sRT=RT, L=xpSections(withCalc), parts=[]; NOTEX=true;
+  L.forEach(t=>{ RT=['div','ppl','usa','grp'].includes(t.id)?'sales':t.id; let h='';
+    try{ h=secNotesStr(xpBody(t.id)); }catch(e){ console.error(e); h=''; }
+    if(h&&h.replace(/<[^>]+>/g,'').trim()) parts.push({t,h}); });
+  RT=sRT; NOTEX=false;
+  const e=xpEnt(), pn=rPN(), us=ENT==='U';
+  const brand=xpLogo('header.top svg.logo','xp-tlogo')+(ENT==='S'?xpLogo('header.top .slogo','xp-elogo s'):xpLogo('header.top .wlogo','xp-elogo'));
+  const basis=us?(U().mult&&U().mult.BE?'Break-even '+uBE().toFixed(2)+'× from the LLC\'s Xero file and payroll':''):(DATA.mult&&DATA.mult.BASIS?'Multiples '+DATA.mult.BASIS:'');
+  const toc=parts.map((p,i)=>`<li><b>${i+1}</b><a href="#xp-${p.t.id}">${esc(p.t.t)}</a></li>`).join('');
+  const cover=`<section class="xp-cover" id="xp-cover" style="page:xp-cover"><div class="xp-brand">${brand}</div>
+    <div class="xp-ct"><div class="xp-k">Management report</div><div class="xp-t">${esc(e)}</div><div class="xp-bar"></div><div class="xp-p">${esc(pn)}</div>
+      <div class="xp-pf">Prepared for the directors</div>
+      <div class="xp-toc"><div class="xp-tk">Contents</div><ol>${toc}</ol></div></div>
+    <div class="xp-foot"><div>Prepared by The Co. Accountants &amp; Business Advisors · ${esc(DATA.generated)}</div>${basis?`<div class="xp-b">${esc(basis)}</div>`:''}</div></section>`;
+  const body=parts.map((p,i)=>`<section class="xp-page" id="xp-${p.t.id}" style="page:xp-${p.t.id}"><h1 class="xp-h"><span class="n">${i+1}</span><span>${esc(p.t.t)}</span></h1><p class="xp-lede">${esc(p.t.d)}</p>${p.h}</section>`).join('');
+  const html=(cover+body).replace(/ data-tip="\d+"/g,'').replace(/<nav class="(?:rnav|snav|dvnav)"[^>]*>[\s\S]*?<\/nav>/g,'').replace(/<button[^>]*data-(skp|lm|plv|bsv|bsd|plg|gocons|goplc|dmeas|roll|pm|pd|ps|gotab)[^>]*>[\s\S]*?<\/button>/g,'');
+  const box="font-family:'Poppins','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;font-size:7.5pt;color:#575349;vertical-align:top;padding-top:3mm";
+  const css=`@page{size:A4 portrait;margin:13mm 12mm 15mm;@bottom-left{content:${cssStr(e+' | '+pn)};${box}}@bottom-right{content:"Page " counter(page) " of " counter(pages);${box};text-align:right}}
+@page xp-cover{@bottom-left{content:none}@bottom-right{content:none}}
+`+parts.map((p,i)=>`@page xp-${p.t.id}{@bottom-right{content:${cssStr((i+1)+' '+p.t.t+' | Page ')} counter(page) " of " counter(pages)}}`).join('\n');
+  paint(); return {html,css,name:xpName(),toc:parts.map((p,i)=>({id:p.t.id,t:(i+1)+' '+p.t.t}))};
+}
+function exportPDF(){
+  const r=fullReport(false); let box=document.getElementById('xpAll'); if(!box){ box=document.createElement('div'); box.id='xpAll'; document.body.appendChild(box); }
+  box.className='xr'; box.innerHTML=r.html; let st=document.getElementById('xpPage'); if(!st){ st=document.createElement('style'); st.id='xpPage'; document.head.appendChild(st); } st.textContent=r.css;
+  document.body.classList.add('xprint'); const t=document.title; document.title=r.name;
+  const done=()=>{document.body.classList.remove('xprint'); box.innerHTML=''; st.textContent=''; document.title=t; window.removeEventListener('afterprint',done);};
+  window.addEventListener('afterprint',done); setTimeout(()=>window.print(),150);
+}
+function exportHTML(){
+  const r=fullReport(true), css=[...document.querySelectorAll('style')].filter(x=>x.id!=='xpPage').map(x=>x.textContent).join('\n'), fonts=[...document.querySelectorAll('link[rel="stylesheet"],link[rel="preconnect"]')].map(x=>x.outerHTML).join('');
+  const nav=`<nav class="xp-top" aria-label="Contents"><a href="#xp-cover">Contents</a>${r.toc.map(x=>`<a href="#xp-${x.id}">${esc(x.t)}</a>`).join('')}</nav>`;
+  const doc=`<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(r.name)}</title>${fonts}<style>${css}\n${r.css}<\/style></head><body class="xstatic${ENT==='S'?' ent-S':''}"><main><div class="wrap xr">${nav}${r.html}</div></main></body></html>`;
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'})); a.download=r.name+'.html'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
 }
 
 start();
