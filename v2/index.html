@@ -4177,6 +4177,135 @@ function exportHTML(){
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'})); a.download=r.name+'.html'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1000);
 }
 
+/* ---------- Temps (labour hire), 15 Dec 2026 ----------
+   FoundU temp invoices and pay by week worked (invoice period end and pay period end), by client, department and worker,
+   with the reconciliation to Xero. Cost = gross pay + super + payroll tax and WorkCover at the Settings rates + reimbursements. */
+ICON.temps='<rect x="3" y="6" width="14" height="10" rx="1.5"/><path d="M7.5 6V4.5h5V6M3 10.5h14"/>';
+const tmpOn=()=>!!(DATA.temps&&DATA.temps.has)&&ENT==='R';
+function tmpSum(o,ks){ const t={ch:0,pay:0,cost:0,gp:0,hrs:0}; ks.forEach(k=>{let a=(o||{})[k]; if(Array.isArray(a)) a={ch:a[0],pay:a[1],cost:a[2],hrs:a[3]}; if(a){t.ch+=a.ch||0;t.pay+=a.pay||0;t.cost+=a.cost||0;t.hrs+=a.hrs||0;}}); t.gp=t.ch-t.cost; return t; }
+function tmpWeeks(n){ const T=DATA.temps, ks=Object.keys(T.weeks||{}).sort(), td=DATA.today||'', pt=T.paidTo||td; return ks.filter(k=>k<=td&&k<=pt).slice(-n); }
+const tmpDl=n=>(dep(n)||{}).label||title(n);
+const tmpPct=(gp,ch)=>ch?PC(gp/ch):'–';
+const tmpHr=(v,h)=>h?'$'+(v/h).toFixed(2):'–';
+function tempsPage(){
+  const T=DATA.temps; if(!T||!T.has) return '<div class="enote">No temp data yet. It appears after the nightly FoundU sync.</div>';
+  const ks=perMonths().filter(k=>k>=T.from), pn=esc(perName()), full=!NARROW();
+  const mo=k=>(T.months||{})[k]||{wk:{ch:0,pay:0,cost:0,gp:0,hrs:0}};
+  const S=ks.reduce((t,k)=>{const w=mo(k).wk; t.ch+=w.ch;t.pay+=w.pay;t.cost+=w.cost;t.hrs+=w.hrs; return t;},{ch:0,pay:0,cost:0,hrs:0}); S.gp=S.ch-S.cost;
+  const lead=ROLE()==='lead', cl=(T.clients||[]).map(c=>Object.assign({},c,{t:tmpSum(c.m,ks)})).filter(c=>c.t.ch||c.t.cost);
+  const own=lead?cl.reduce((t,c)=>{t.ch+=c.t.ch;t.cost+=c.t.cost;t.pay+=c.t.pay;t.hrs+=c.t.hrs;return t;},{ch:0,pay:0,cost:0,hrs:0}):null; if(own) own.gp=own.ch-own.cost;
+  const K=own||S, wks=tmpWeeks(13), lw=wks.length?wks[wks.length-1]:'', LW=lw?T.weeks[lw]:null;
+  const wk=(T.workers||[]).map(w=>Object.assign({},w,{t:tmpSum(w.m,ks)})).filter(w=>w.t.ch||w.t.cost);
+  const nW=wk.length||Math.max(0,...ks.map(k=>mo(k).workers||0)), nC=cl.length;
+  const basis='By week worked: each invoice counts in the month its week ends, and so does the pay for that week. Cost is gross pay, super, payroll tax ('+PC(T.rates.pt)+' of gross and super) and WorkCover ('+PC(T.rates.wc)+' of gross) at the dashboard rates, plus reimbursements. Xero records the same work on the invoice date and the pay date, so its monthly temp margin moves with timing; the reconciliation below bridges the two.';
+  let h=`<div class="kpis k6">
+    ${kpi('Temp billings'+INFO(basis),F(K.ch),lead?'Your team\'s temp clients':nC+' client'+(nC===1?'':'s'),'lead')}
+    ${kpi('Temp GP',F(K.gp),'Billings less pay and on-costs',K.gp<0?'neg':'',CALC('Temp GP',pn,[['Billings (FoundU invoices, ex GST)',F(K.ch)],['Less gross pay',F(-K.pay)],['Less super, payroll tax, WorkCover and reimbursements',F(-(K.cost-K.pay))],['= Temp GP',F(K.gp),'s']]))}
+    ${kpi('GP margin',tmpPct(K.gp,K.ch),'GP ÷ billings',K.ch&&K.gp/K.ch<0.12?'neg':'')}
+    ${kpi('Hours',Math.round(K.hrs).toLocaleString('en-AU'),'Paid hours, FoundU')}
+    ${kpi('GP per hour',tmpHr(K.gp,K.hrs),'Billed '+tmpHr(K.ch,K.hrs)+' · paid '+tmpHr(K.pay,K.hrs))}
+    ${kpi('Workers',String(nW),LW?'Last week ending '+dLongS(lw)+': '+(LW.w||0)+' worked, GP '+F(LW.gp):'')}
+  </div>`;
+  const aw=Object.keys(T.awaiting||{}).filter(k=>ks.includes(k.slice(0,7))).sort();
+  if(aw.length) h+=`<div class="enote">${aw.map(k=>'Week ending '+dLongS(k)+': '+F(T.awaiting[k])+' invoiced').join('; ')}. The pay for ${aw.length>1?'these weeks':'that week'} is not processed in FoundU yet, so ${aw.length>1?'they are':'it is'} left out of the figures until it is.</div>`;
+  if(T.applied&&ks.some(k=>T.applied[k]==='xero')&&full) h+=`<div class="enote">Divisions and People take temp GP from Xero for finished months (split by each department's FoundU invoices) and from FoundU by week worked for the month in progress.</div>`;
+
+  /* weekly trend and monthly comparison */
+  const wItems=wks.map(k=>{const w=T.weeks[k]; return {l:(+k.slice(8,10))+'/'+(+k.slice(5,7)), vs:[w.ch,w.cost], on:true,
+    tip:CALC('Week ending '+dLongS(k),'',[['Billings',F(w.ch)],['Pay and on-costs',F(w.cost)],['= GP',F(w.gp),'s'],['Margin',tmpPct(w.gp,w.ch)],['Hours',Math.round(w.hrs).toLocaleString('en-AU')],['Workers',String(w.w||0)],['Invoices',String(w.inv||0)]])};});
+  const mk=Object.keys(T.months||{}).filter(k=>k>=T.from&&k<=DATA.current.key).sort();
+  const mItems=mk.map(k=>{const m=T.months[k], x=m.xero; return {l:wMon(k), on:ks.includes(k), vs:full&&x?[m.wk.gp,x.gp]:[m.wk.gp],
+    tip:CALC(monthLab(k)+': temp GP','',[['By week worked (FoundU)',F(m.wk.gp)],['Margin',tmpPct(m.wk.gp,m.wk.ch)]].concat(full&&x?[['Xero temp GP (invoice and pay dates)',F(x.gp),'g'],['Xero margin',tmpPct(x.gp,x.rev)]]:[]).concat(k===DATA.current.key?[['Month in progress','']]:[]))};});
+  h+=`<div class="g2">${panel('Billings and cost by week','Last '+wks.length+' weeks, week ending · FoundU',gBars(wItems,[['Billings','#599E6B'],['Pay and on-costs','#c9d4cc']],{label:'Temp billings and cost by week'}))}
+    ${panel('Temp GP by month',full?'By week worked against Xero':'By week worked',gBars(mItems,full?[['By week worked','#599E6B'],['Xero','#8aa1b1']]:[['By week worked','#599E6B']],{label:'Temp GP by month'}))}</div>`;
+
+  /* by client */
+  cl.sort((a,b)=>b.t.gp-a.t.gp);
+  const sp=c=>spark(wks.map(k=>{const w=(c.w||{})[k]; return w?w.ch-w.cost:0;}),true,'#599E6B');
+  const srcTxt=c=>c.src==='Operation_Map'?'':c.src==='FoundU rep'?' (FoundU rep)':' · department not mapped';
+  h+=panel('Temp clients, '+pn,'GP by client, highest first. Department from the Operation_Map tab'+(full?' (or the FoundU rep)':''),
+    `<div class="tbl"><table class="v2"><thead><tr><th>Client</th><th>Department</th><th>Billings</th><th>Pay and on-costs</th><th>GP</th><th>Margin</th><th>Hours</th><th>GP per hour</th><th>Last ${wks.length} weeks</th></tr></thead><tbody>
+    ${cl.map(c=>`<tr><td>${esc(c.name)}${c.src==='FoundU rep'?`<div class="mut" style="font-size:12px">${esc(c.rep)}${srcTxt(c)}</div>`:c.cons?`<div class="mut" style="font-size:12px">${esc(c.cons)}</div>`:c.src!=='Operation_Map'?`<div class="mut" style="font-size:12px">${esc(c.rep||'No FoundU rep')}${srcTxt(c)}</div>`:''}</td><td>${esc(tmpDl(c.dept))}</td><td>${F(c.t.ch)}</td><td>${F(c.t.cost)}</td>
+      <td class="${c.t.gp<0?'neg':''}">${F(c.t.gp)}</td><td class="${c.t.ch&&c.t.gp/c.t.ch<0.12?'neg':''}">${tmpPct(c.t.gp,c.t.ch)}</td><td>${Math.round(c.t.hrs).toLocaleString('en-AU')}</td><td>${tmpHr(c.t.gp,c.t.hrs)}</td><td class="tx">${sp(c)}</td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td></td><td>${F(K.ch)}</td><td>${F(K.cost)}</td><td>${F(K.gp)}</td><td>${tmpPct(K.gp,K.ch)}</td><td>${Math.round(K.hrs).toLocaleString('en-AU')}</td><td>${tmpHr(K.gp,K.hrs)}</td><td></td></tr>
+    ${!lead&&Math.abs(cl.reduce((s,c)=>s+c.t.gp,0)-S.gp)>1?`<tr class="sub"><td colspan="9">Pay or invoices with no operation: ${F(S.gp-cl.reduce((s,c)=>s+c.t.gp,0))}</td></tr>`:''}
+    </tbody></table></div>`);
+
+  /* by department */
+  if(!lead){
+    const dd={}; cl.forEach(c=>{const d=dd[c.dept]=dd[c.dept]||{n:0,ch:0,cost:0,hrs:0}; d.n++; d.ch+=c.t.ch; d.cost+=c.t.cost; d.hrs+=c.t.hrs;});
+    const dr=Object.keys(dd).map(k=>Object.assign({k,gp:dd[k].ch-dd[k].cost},dd[k])).sort((a,b)=>b.gp-a.gp);
+    const mx=Math.max(1,...dr.map(r=>Math.abs(r.gp)));
+    h+=panel('Temp GP by department','Credited to the department of each client · '+pn,`<div class="tbl"><table class="v2"><thead><tr><th>Department</th><th style="width:30%"></th><th>Clients</th><th>Billings</th><th>GP</th><th>Margin</th></tr></thead><tbody>
+      ${dr.map(r=>`<tr><td><i class="sw" style="background:var(--d${DCOL[r.k]||7})"></i>${esc(tmpDl(r.k))}</td><td class="tx"><div class="hb"><span style="width:${(Math.abs(r.gp)/mx*100).toFixed(1)}%;background:var(--d${DCOL[r.k]||7})"></span></div></td><td>${r.n}</td><td>${F(r.ch)}</td><td>${F(r.gp)}</td><td>${tmpPct(r.gp,r.ch)}</td></tr>`).join('')}
+      </tbody></table></div>`);
+  }
+
+  /* by worker (full access only) */
+  if(wk.length){
+    wk.sort((a,b)=>b.t.ch-a.t.ch);
+    const wNote=T.workerFrom&&ks.some(k=>k<T.workerFrom)?' · worker detail starts '+monthLab(T.workerFrom):'';
+    h+=panel('Temp workers, '+pn,wk.length+' worked in the period · billed and paid per hour from FoundU'+wNote,`<div class="tbl" style="max-height:560px;overflow:auto"><table class="v2"><thead><tr><th>Worker</th><th>Clients</th><th>Hours</th><th>Billings</th><th>Pay and on-costs</th><th>GP</th><th>Margin</th><th>Billed per hour</th><th>Paid per hour</th></tr></thead><tbody>
+      ${wk.map(w=>`<tr><td>${esc(w.name)}</td><td class="mut" style="font-size:12.5px;max-width:260px;white-space:normal">${esc((w.ops||[]).slice(0,2).join(', ')+((w.ops||[]).length>2?' +'+((w.ops||[]).length-2):''))}</td><td>${(Math.round(w.t.hrs*10)/10).toLocaleString('en-AU')}</td><td>${F(w.t.ch)}</td><td>${F(w.t.cost)}</td>
+        <td class="${w.t.gp<0?'neg':''}">${F(w.t.gp)}</td><td class="${w.t.ch&&w.t.gp/w.t.ch<0.12?'neg':''}">${tmpPct(w.t.gp,w.t.ch)}</td><td>${tmpHr(w.t.ch,w.t.hrs)}</td><td>${tmpHr(w.t.pay,w.t.hrs)}</td></tr>`).join('')}
+      </tbody></table></div>`);
+  }
+  if(full&&internal()) h+=tempsRecon(ks)+tempsDebtors();
+  return h;
+}
+function tempsRecon(ks){
+  const T=DATA.temps, cl=DATA.closedTo||'', sel=ks.filter(k=>k<=cl), rk=(sel.length?sel:[cl]).filter(k=>T.recon&&T.recon[k]&&T.recon[k].A); if(!rk.length) return '';
+  const R=k=>T.recon[k], n2=v=>v===''||v==null?'':F(v);
+  const info='A: every FoundU invoice issued in the month matched to Xero by invoice number ('+esc(T.numberFormat||'')+'). B: Xero invoice and credit note lines coded 202 against the Recruitment - Temporary account in the P&L. C: FoundU temp pay by payment date against the Xero temp cost of sales accounts (payroll tax and WorkCover calculated at the dashboard rates). D: from temp GP by week worked to Xero temp GP.';
+  const zero=v=>Math.abs(v)<0.5?'$0':F(v);
+  let rows='';
+  rk.forEach(k=>{ const r=R(k), A=r.A, dA=A.xe.net-A.fo.net;
+    rows+=`<tr><td>${esc(monthLab(k))}</td><td>${A.fo.n}</td><td>${F(A.fo.net)}</td><td>${A.xe.n}</td><td>${F(A.xe.net)}</td><td class="${Math.abs(dA)>=0.5?'neg':''}">${zero(dA)}</td><td class="${Math.abs(r.B.diff)>=0.5?'neg':''}">${zero(r.B.diff)}</td><td>${A.ex.length}</td></tr>`; });
+  let h=`<section class="blk pnl"><div class="hd"><div><h2>Temps reconciliation to Xero${INFO(info)}</h2><p class="psub2">FoundU invoices and pay against Xero, month by month</p></div></div>
+    <div class="tbl"><table class="v2"><thead><tr><th>Month</th><th>FoundU invoices</th><th>FoundU net</th><th>Xero temp invoices</th><th>Xero net</th><th>Xero less FoundU</th><th>202 lines less P&amp;L</th><th>Exceptions</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const last=rk[rk.length-1], r=R(last), D=r.D;
+  h+=`<div class="g2"><div><h3 class="h3s">Temp cost, ${esc(monthLab(last))}: FoundU pay against Xero</h3><div class="tbl"><table class="v2"><thead><tr><th>Line</th><th>FoundU (pay date)</th><th>Xero</th><th>Xero less FoundU</th></tr></thead><tbody>
+      ${r.C.map(c=>`<tr><td>${esc(c[0])}</td><td>${F(c[1])}</td><td>${F(c[2])}</td><td class="${Math.abs(c[3])>=0.5?'neg':''}">${zero(c[3])}</td></tr>`).join('')}
+      <tr class="tot"><td>Total</td><td>${F(r.C.reduce((s,c)=>s+c[1],0))}</td><td>${F(r.C.reduce((s,c)=>s+c[2],0))}</td><td>${zero(r.C.reduce((s,c)=>s+c[3],0))}</td></tr></tbody></table></div></div>
+    <div><h3 class="h3s">Temp GP, ${esc(monthLab(last))}: week worked to Xero</h3><div class="tbl"><table class="v2"><tbody>
+      <tr><td>Billings by week worked (FoundU)</td><td>${F(D.wkCh)}</td></tr>
+      <tr class="sub"><td>Timing: invoices issued this month for other weeks, less this month's weeks invoiced later</td><td>${F(D.invNet-D.wkCh)}</td></tr>
+      <tr class="sub"><td>Xero less FoundU invoices (reconciliation A and journals)</td><td>${F(D.xRev-D.invNet)}</td></tr>
+      <tr class="tot"><td>Xero temp revenue</td><td>${F(D.xRev)}</td></tr>
+      <tr><td>Pay and on-costs by week worked (FoundU)</td><td>${F(D.wkCost)}</td></tr>
+      <tr class="sub"><td>Timing: pay dates in this month for other weeks</td><td>${F(D.cashCost-D.wkCost)}</td></tr>
+      <tr class="sub"><td>Xero less FoundU cost (reconciliation C)</td><td>${F(D.xCos-D.cashCost)}</td></tr>
+      <tr class="tot"><td>Xero temp cost of sales</td><td>${F(D.xCos)}</td></tr>
+      <tr><td>Temp GP by week worked</td><td>${F(D.wkGp)}</td></tr><tr><td>Xero temp GP</td><td>${F(D.xGp)}</td></tr>
+      <tr class="sub"><td>Remaining difference</td><td>${zero((D.xRev-D.xCos)-D.xGp)}</td></tr>
+      ${r.E?`<tr class="sub"><td>Sales sheet temp lines, same month (for comparison only)</td><td>${F(r.E.sheet)}</td></tr>`:''}
+    </tbody></table></div></div></div>`;
+  const ex=[].concat(...rk.map(k=>R(k).A.ex.map(e=>[k].concat(e))));
+  if(ex.length) h+=`<h3 class="h3s">Exceptions</h3><div class="tbl" style="max-height:460px;overflow:auto"><table class="v2"><thead><tr><th>Month</th><th>Exception</th><th>Invoice</th><th>Client</th><th>Date</th><th>FoundU</th><th>Xero</th></tr></thead><tbody>
+    ${ex.map(e=>`<tr><td>${esc(wMon(e[0]))}</td><td>${esc(e[1])}</td><td>${esc(e[2])}</td><td>${esc(e[3])}</td><td>${esc(dLongS(e[4]))}</td><td>${n2(e[5])}</td><td>${n2(e[6])}</td></tr>`).join('')}</tbody></table></div>`;
+  else h+=`<div class="enote">No exceptions: every FoundU invoice in the period is in Xero with the same number, amount, GST, month and coding.</div>`;
+  return h+'</section>';
+}
+function tempsDebtors(){
+  const d=(DATA.temps||{}).debtors||[]; if(!d.length) return '';
+  const t=[0,1,2,3].map(i=>d.reduce((s,c)=>s+c.b[i],0)), tot=t.reduce((s,v)=>s+v,0);
+  return panel('Temp debtors','Unpaid FoundU invoices in Xero by client and age · today',`<div class="tbl"><table class="v2"><thead><tr><th>Client</th><th>Invoices</th><th>0 to 30 days</th><th>31 to 60</th><th>61 to 90</th><th>Over 90</th><th>Total</th></tr></thead><tbody>
+    ${d.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.n}</td>${c.b.map((v,i)=>`<td class="${i>=2&&v>0?'neg':''}">${v?F(v):'–'}</td>`).join('')}<td>${F(c.tot)}</td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td>${d.reduce((s,c)=>s+c.n,0)}</td>${t.map(v=>`<td>${F(v)}</td>`).join('')}<td>${F(tot)}</td></tr></tbody></table></div>`);
+}
+
+/* wiring: the Temps page in the rail (Recruitment), the page switch and the page intro */
+(function(){
+  const rp=railPages; railPages=function(){ const g=rp();
+    if(tmpOn()){ if(NARROW()){ if(ROLE()==='lead'&&(DATA.temps.clients||[]).length&&g[0]) g[0].items.push({id:'temps',t:'Temps',i:'temps',tab:'temps'}); }
+      else { const p=g.find(x=>x.h==='Performance'); if(p&&!p.items.some(i=>i.id==='temps')) p.items.push({id:'temps',t:'Temps',i:'temps',tab:'temps'}); } }
+    return g; };
+  const vt=v2Tabs; v2Tabs=function(tabs){ vt(tabs); if(!tabs.some(x=>x.id==='temps')) tabs.push({id:'temps',t:'temps',s:''}); };
+  const vp=v2Page; v2Page=function(){ return TAB==='temps'?tempsPage():vp(); };
+  const it=intro; intro=function(p){ it(p); if(p&&p.id==='temps'){ const t=document.getElementById('mTitle'), s=document.getElementById('mSub');
+    if(t) t.textContent='Temps (labour hire)'; if(s) s.textContent='Temp billings, pay and GP by week worked, by client, department and worker, reconciled to Xero. '+perName()+'.'; document.title='Temps · Woods Group Dashboard'; } };
+})();
+
 start();
 })();
 </script>
