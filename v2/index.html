@@ -4302,6 +4302,67 @@ function tempsDebtors(){
     if(t) t.textContent='Temps (labour hire)'; if(s) s.textContent='Temp billings, pay and GP by week worked, by client and worker, reconciled to Xero. Temps is its own department. '+perName()+'.'; document.title='Temps · Woods Group Dashboard'; } };
 })();
 
+/* ---------- Heat map against target (Jackson, 15 Dec 2026) ----------
+   Same people, same comparison window and buckets, same placement as the billings heat map: it is drawn straight after it
+   (People and the Month-end report), from the buckets heatMapSection gets from winBuckets. Each cell is billings (GP) less
+   target, where target = the person's fully loaded cost for the bucket x the target multiple, as on "Against break-even and
+   target". Green is above target, red is below, darker is further away. The Net column and Net row are the sum of the people shown.
+   Fee departments only (Temps, team lines and the temp desk are not people). People with billings but no payroll cost have no
+   target and are left out (named in the info). Not drawn for Summary viewers or team leaders: the target is built from cost
+   they are not sent. */
+function heatTargetSection(fee,B){
+  if(ENT==='G'||ENT==='U'||!fee||!fee.length||!B||!B.length) return '';
+  if((DATA.viewer&&DATA.viewer.level==='summary')||NARROW()) return '';
+  const mm=M(), tg=mm&&mm.tg; if(!tg) return '';
+  const cur=DATA.current.key, live=MODE==='live', dn=fee.map(d=>d.name), q=isQ(PER), inCur=b=>live&&b.ks.includes(cur);
+  const hn=B.length===1?B[0].label:q?B[0].ax+' to '+B[B.length-1].ax:(()=>{const f=B[0].label.split(' '),l=B[B.length-1].label.split(' ');return f[0]+(f[1]!==l[1]?' '+f[1]:'')+' to '+B[B.length-1].label;})();
+  const hw=q?'the selected quarter and the four quarters before it':PER==='YTD'?'each month of the year to date':'the selected month and the six months before it';
+  const sb=(o,b)=>b.ks.reduce((s,k)=>s+((o||{})[k]||0),0), sc=(e,b)=>b.ks.reduce((s,k)=>s+((e.cost[k]||{}).c||0),0);
+  /* the billings heat map's people: fee-department records grouped by FoundU id, with billings in the window */
+  const by={};
+  DATA.emps.filter(e=>dn.includes(e.dept)&&!e.agg).forEach(e=>{ const k=e.id||e.key||e.name, r=by[k]=by[k]||{n:e.name,d:e.dept,v:B.map(()=>0),c:B.map(()=>0)};
+    B.forEach((b,i)=>{ r.v[i]+=sb(e.bill,b); r.c[i]+=sc(e,b); }); });
+  const ppl=Object.values(by).filter(r=>r.v.some(v=>Math.abs(v)>=0.5));
+  const noCost=ppl.filter(r=>r.c.every(c=>c<0.5));
+  const R=ppl.filter(r=>r.c.some(c=>c>=0.5)).map(r=>{ r.t=r.c.map(c=>c*tg); r.x=r.v.map((v,i)=>v-r.t[i]); r.net=r.x.reduce((s,v)=>s+v,0); r.bt=r.v.reduce((s,v)=>s+v,0); r.ct=r.c.reduce((s,v)=>s+v,0); r.tt=r.t.reduce((s,v)=>s+v,0); return r; })
+    .sort((a,b)=>b.net-a.net);
+  if(!R.length) return '';
+  const colX=B.map((b,i)=>R.reduce((s,r)=>s+r.x[i],0)), colB=B.map((b,i)=>R.reduce((s,r)=>s+r.v[i],0)), colC=B.map((b,i)=>R.reduce((s,r)=>s+r.c[i],0)), colT=B.map((b,i)=>R.reduce((s,r)=>s+r.t[i],0));
+  const gX=R.reduce((s,r)=>s+r.net,0), gB=R.reduce((s,r)=>s+r.bt,0), gC=R.reduce((s,r)=>s+r.ct,0), gT=R.reduce((s,r)=>s+r.tt,0);
+  /* separate scales: cells, the Net column, and the Net row with the grand net, so the totals do not wash out the cells */
+  const mx=Math.max(1,...R.map(r=>Math.max(...r.x.map(Math.abs)))), mxR=Math.max(1,...R.map(r=>Math.abs(r.net))), mxC=Math.max(1,...colX.map(Math.abs),Math.abs(gX));
+  const lo=[244,247,244], gn=[46,125,78], rd=[190,58,48];
+  const lin=c=>{c/=255; return c<=0.04045?c/12.92:Math.pow((c+0.055)/1.055,2.4);};
+  const shade=(v,m)=>{ const t=Math.sqrt(Math.min(1,Math.abs(v)/m)), hi=v<0?rd:gn, c=lo.map((a,i)=>Math.round(a+(hi[i]-a)*t)),
+    L=0.2126*lin(c[0])+0.7152*lin(c[1])+0.0722*lin(c[2]);
+    return {bg:'rgb('+c.join(',')+')',fg:L<0.30?'#fff':'#1f2a24'}; };   /* white text on the darker shades, dark text on the lighter ones */
+  const kf=v=>{const a=Math.abs(v); return (v>=50?'+':v<=-50?'−':'')+'$'+(a<10000?(a/1000).toFixed(1):Math.round(a/1000))+'k';};
+  const head=b=>esc(b.ax||b.label.slice(0,3))+(inCur(b)?'*':'');
+  const pct=(v,t)=>t>0.5?Math.round(v/t*100)+'%':'–';
+  const tipRows=(b,c,t,x)=>[['Billings (GP)',F(b)],['Fully loaded cost',F(c)],['Target (cost × '+tg.toFixed(2)+')',F(t)],['= Above / (below) target',F(x),'s'],['% of target',pct(b,t)]];
+  const td=(v,m,tip,bold)=>{ const s=shade(v,m); return `<td class="hzc" style="background:${s.bg};color:${s.fg}${bold?';font-weight:700':''}${bold==='row'?';border-top:1.5px solid var(--line)':''}"${tip}>${kf(v)}</td>`; };
+  const cell=(r,i)=>{ if(r.c[i]<0.5&&Math.abs(r.v[i])<0.5) return '<td class="hz0 hzc">–</td>';
+    return td(r.x[i],mx,CALC(esc(r.n)+', '+esc(B[i].label)+(inCur(B[i])?' to date':''),'',tipRows(r.v[i],r.c[i],r.t[i],r.x[i]))); };
+  const info='Billings (GP) less target for each person in the fee departments over '+hw+', the same people and periods as the billings heat map above. Target is the person\'s fully loaded cost × '+tg.toFixed(2)+', the same target as Against break-even and target. Green is above target, red is below, darker is further away. Figures are in thousands. The Net column and Net row are the sum of the people shown.'
+    +(B.some(inCur)?' * month to date (cost estimated to today).':'')
+    +(noCost.length?' Left out because they have billings but no payroll cost in the window, so no target: '+noCost.map(r=>esc(r.n)).join(', ')+'.':'')
+    +' Temps, team lines and the temp desk are not included.';
+  return `<section class="blk" id="sec-heat-tg"><div class="hd"><h2>Against target by person, ${q?'quarter by quarter':'month by month'}${INFO(info,'Heat map against target')}</h2><div class="rt">${esc(hn)}</div></div>
+    <div class="tbl"><table class="heat"><thead><tr><th>Person</th>${B.map(b=>`<th>${head(b)}</th>`).join('')}<th>Net</th></tr></thead><tbody>
+    ${R.map(r=>`<tr><td><i class="sw" style="background:var(--d${DCOL[r.d]||7})"></i>${esc(r.n)}</td>${B.map((b,i)=>cell(r,i)).join('')}${td(r.net,mxR,CALC(esc(r.n)+', '+esc(hn),'',tipRows(r.bt,r.ct,r.tt,r.net)),true)}</tr>`).join('')}
+    <tr class="hnet"><td style="font-weight:700;color:var(--ink);border-top:1.5px solid var(--line)">Net</td>${B.map((b,i)=>td(colX[i],mxC,CALC('Net, '+esc(b.label)+(inCur(b)?' to date':''),R.length+' people',tipRows(colB[i],colC[i],colT[i],colX[i])),'row')).join('')}${td(gX,mxC,CALC('Net, '+esc(hn),R.length+' people',tipRows(gB,gC,gT,gX)),'row')}</tr></tbody></table></div>
+    <div class="mlg" style="margin-top:10px"><span><i style="background:rgb(${gn.join(',')})"></i>Above target</span><span><i style="background:rgb(${rd.join(',')})"></i>Below target</span><span class="mut">Billings less target (cost × ${tg.toFixed(2)}), in thousands. Darker is further from target.</span></div></section>`;
+}
+/* drawn straight after the billings heat map, wherever that is drawn, over the buckets it used */
+(function(){
+  const hm=heatMapSection;
+  heatMapSection=function(fee){
+    let B=null; const wb=winBuckets;
+    winBuckets=function(){ const r=wb.apply(this,arguments); if(!B) B=r; return r; };
+    let h; try{ h=hm.apply(this,arguments); } finally{ winBuckets=wb; }
+    return h+heatTargetSection(fee,B);
+  };
+})();
 start();
 })();
 </script>
