@@ -852,8 +852,8 @@ function members(dn){
 function teamBill(dn){const t=DATA.team[dn]||{};return perMonths().reduce((s,k)=>s+(t[k]||0),0);}
 function deptAgg(dn){
   const mem=members(dn), mm=M();
-  const o={c:0,b:0,g:0,s:0,pt:0,wc:0,heads:0,billed:0,billedOwn:0,bx:0,xb:[],est:false,cm:0,tp:0,ca:0,oh:0,ct:0,billers:0,ad:0,adN:0,adO:0,adW:{}};
-  mem.forEach(e=>{o.c+=e.a.c;o.b+=e.a.b;o.g+=e.a.g;o.s+=e.a.s;o.pt+=e.a.pt;o.wc+=e.a.wc;o.cm+=e.a.cm;o.tp+=e.a.tp;o.ca+=e.a.ca;o.oh+=e.a.oh;o.ct+=e.a.ct;o.ad+=e.a.ad;o.adN+=e.a.adN;
+  const o={c:0,b:0,g:0,s:0,pt:0,wc:0,heads:0,billed:0,billedOwn:0,bx:0,xb:[],est:false,cm:0,tp:0,ca:0,oh:0,ct:0,billers:0,ad:0,adN:0,adO:0,adW:{},seat:0};
+  mem.forEach(e=>{o.seat+=e.a.seat||0;o.c+=e.a.c;o.b+=e.a.b;o.g+=e.a.g;o.s+=e.a.s;o.pt+=e.a.pt;o.wc+=e.a.wc;o.cm+=e.a.cm;o.tp+=e.a.tp;o.ca+=e.a.ca;o.oh+=e.a.oh;o.ct+=e.a.ct;o.ad+=e.a.ad;o.adN+=e.a.adN;
     if(e.a.c>0&&!e.agg)o.heads++;if(e.a.b>0)o.billed++;if(e.a.est)o.est=true;if(e.a.c>0&&!isSup(e))o.billers++;
     if(e.a.c>0&&!e.agg&&e.a.b>0)o.billedOwn++; if(e.billOnly&&e.a.b){o.bx+=e.a.b; o.xb.push({n:e.name,home:(dep(e.home)||{}).label||'no department',b:e.a.b});} });
   o.team=teamBill(dn); o.b+=o.team; o.ct+=o.team; o.bOwn=o.b-o.bx;
@@ -875,7 +875,7 @@ const mvc=m=>m>=M().tg?'ok':m>=M().be?'mid':'bad';
 function seekGap(ks){ const sk=DATA.seek||{}, to=(sk.asAt||'').slice(0,7); return to?ks.filter(k=>k>to):[]; }
 function jobAdsXero(ents,ks){ return ks.reduce((t,k)=>t+ents.reduce((s,en)=>{const x=((DATA.xero||{})[en]||{})[k]; return s+(((x&&x.lines&&x.lines.cos)||[]).filter(([l])=>/job advert/i.test(l)).reduce((z,[,v])=>z+v,0));},0),0); }
 function seekFlag(ks,ents){ const miss=seekGap(ks); if(!miss.length) return ''; const sk=DATA.seek||{}, ja=jobAdsXero(ents||[ENT],miss);
-  return flag('SEEK ad report not loaded for '+miss.map(mShort).join(', '),'The SEEK ad usage report runs to '+esc(dLongS(sk.asAt))+'. Job advertising for later months'+(ja?' ('+F(ja)+' in Xero)':'')+' is not yet charged to the people and departments who posted the ads: until the report is loaded it sits in the overhead pool, shared by salary. Total net profit is unaffected; the split between departments and people will change once the report is added.','hi'); }
+  return flag('SEEK ad report not loaded for '+miss.map(mShort).join(', '),'The SEEK ad usage report runs to '+esc(dLongS(sk.asAt))+'. Job advertising for later months'+(ja?' ('+F(ja)+' in Xero)':'')+' is not yet charged to the people and departments who posted the ads: until the report is loaded it sits in the overhead pool, shared per seat. Total net profit is unaffected; the split between departments and people will change once the report is added.','hi'); }
 
 /* ---------- tooltips, breakdowns and info icons ---------- */
 const TIPS=[];
@@ -1038,7 +1038,7 @@ function deptShareSection(ents){
   const pie=donut(rows.slice().sort((p,q)=>q.a.b-p.a.b).map(r=>({l:r.d.label,v:r.a.b,c:col(r)})),{label:'Billings by department',mid:'billings'});
   const ct=hBars(rows.slice().sort((p,q)=>q.a.ct-p.a.ct).map(r=>({l:r.d.label,v:r.a.ct,c:col(r),
     tip:CALC(esc(r.d.label)+': net profit',pn,[['Billings (GP)',F(r.a.b)],['Less commission accrued (sheet)',F(-r.a.ca)],['Less cost of employment',F(-r.a.c)],['Less share of overhead',F(-r.a.oh)],r.a.ad?['Less SEEK ads',F(-r.a.ad)]:null,['= Net profit',SG(r.a.ct),'s']])})));
-  return `<section class="blk"><div class="hd"><h2>Billings and net profit by department${INFO('Left: each fee department\'s share of billings (GP) on the sales sheet. Right: net profit, being billings less commission accrued, cost of employment, SEEK ads posted and a salary-weighted share of overhead (the same figure as Divisions). Below: billings by the department\'s own people ÷ its fee earners on payroll; support staff count only in months they bill. Hover a bar for the workings.')}</h2><div class="rt">${pn}</div></div>
+  return `<section class="blk"><div class="hd"><h2>Billings and net profit by department${INFO('Left: each fee department\'s share of billings (GP) on the sales sheet. Right: net profit, being billings less commission accrued, cost of employment, SEEK ads posted and a per-seat share of overhead (the same figure as Divisions). Below: billings by the department\'s own people ÷ its fee earners on payroll; support staff count only in months they bill. Hover a bar for the workings.')}</h2><div class="rt">${pn}</div></div>
     ${seekFlag(perMonths(),ents)}<div class="two"><div class="chc"><div class="cht">Billings by department</div>${pie}</div><div class="chc"><div class="cht">Net profit by department</div>${ct}</div></div>
     ${ph.length?`<div class="chc" style="margin-top:16px"><div class="cht">Billings per fee earner</div>${hBars(ph,{})}</div>`:''}</section>`;
 }
@@ -1110,7 +1110,7 @@ function deptTips(d,a,pn){
     h:BD(lab+': on payroll',pn+' · cost in the period',a.mem.filter(e=>e.a.c>0&&!e.agg).map(e=>({l:e.name,s:e.role||'',v:e.a.c})),{total:a.c}),
     bl:BD(lab+': billed',pn,a.mem.filter(e=>e.a.b>0).map(e=>({l:e.name,v:e.a.b})).concat(team),{total:a.b}),
     ct:CALC(lab+': net profit',pn,[['Billings (GP)',F(a.b)],['Less commission accrued (sheet)',F(-a.ca)],['Less cost of employment',F(-a.c)],['Less share of overhead',F(-a.oh)],a.ad?['Less SEEK ads',F(-a.ad)]:null,['= Net profit',SG(a.ct),'s'],['Gap to break-even, for comparison',SG(a.b-a.bev),'g'],own!=null?['This period\'s own break-even',X(own)]:null],
-      'Net profit equals the gap to break-even only when the period\'s overhead, commission and SEEK ads match the 12-month average ('+mm.be.toFixed(2)+'×). Overhead is the pool (Xero non-payroll costs, people with no department and the non-fee departments, less recurring other income) shared by fully loaded salary.')};
+      'Net profit equals the gap to break-even only when the period\'s overhead, commission and SEEK ads match the 12-month average ('+mm.be.toFixed(2)+'×). Overhead is the pool (Xero non-payroll costs, people with no department and the non-fee departments, less recurring other income) shared per seat.')};
 }
 function scInfo(){ const mm=M(), g=goal();
   return 'Billings (GP) from the sales sheet against each department\'s fully loaded cost. Break-even is cost × '+mm.be.toFixed(2)+', the 12-month break-even for the entity'+(g?'; the target is cost × '+mm.tg.toFixed(2):'')+'. Net profit is billings less commission accrued, cost, SEEK ads and the department\'s share of overhead, the same figure as Divisions. It equals the gap to break-even only when the period\'s overhead, commission and SEEK ads match the 12-month average; the line above the table shows the break-even this period\'s own costs imply. Billed counts people on the department\'s payroll who billed. Hover any figure for the breakdown by person.'; }
@@ -1147,24 +1147,31 @@ function quarterSection(){
   const rows=[];
   deptsOf(ENT).filter(d=>d.fee).forEach(d=>DATA.emps.filter(e=>e.dept===d.name&&e.qtr&&e.qtr[qk]).forEach(e=>{
     const q=e.qtr[qk], qtd=qm.reduce((s,k)=>s+(e.bill[k]||0),0); rows.push({e,d,q,qtd});}));
-  const info=`Targets by role and commission come from the sales sheet: ${Object.keys(DATA.roleTargets).map(k=>title(k)+' '+F(DATA.roleTargets[k])).join(', ')} a quarter. ${started.length} of 3 months have started. Commission is indicative and not in cost.`;
+  const info=`Commission (from 21 Dec 2026): every biller has the same quarterly threshold of $70,000. Commission is 20% of quarter billings from $70,000 to $110,000 and 30% above $110,000. Managing consultants and the director earn it only when their department\'s billings for the quarter reach 2.8× the department\'s fully loaded cost. Coordinators and support staff have no threshold unless they bill. NO COMMS on the sales sheet means none. The sales sheet\'s own figures (a $60,000 threshold, and role targets of $80,000 to $100,000) are no longer used and appear in the tooltips for comparison. Commission is charged in net profit and the break-even as commission accrued. ${started.length} of 3 months have started.`;
   const head=`<section class="blk"><div class="hd"><h2>Quarterly targets and commission${INFO(info)}</h2><div class="rt">${esc(fqLab(qk))}</div></div>`;
-  if(!rows.length) return head+flag('No quarterly targets recorded for '+esc(DATA.ents[ENT].name),'The sales sheet has no per-person quarter lines for this entity.')+'</section>';
+  if(!rows.length) return head+flag('No quarterly lines recorded for '+esc(DATA.ents[ENT].name),'The sales sheet has no per-person quarter lines for this entity.')+'</section>';
   rows.sort((a,b)=>b.qtd-a.qtd);
   const T=rows.reduce((s,r)=>({t:s.t+(r.q.target||0),b:s.b+r.qtd,c:s.c+(r.q.comm||0)}),{t:0,b:0,c:0});
   const left=Math.max(qm.filter(k=>k>=DATA.current.key).length,1), qn=esc(fqLab(qk));
   const P=(ttl,f,o)=>BD(ttl,'Quarter '+qn,rows.map(r=>({l:r.e.name,s:r.d.label,v:f(r)})),Object.assign({total:rows.reduce((s,r)=>s+f(r),0)},o||{}));
-  return head+`<div class="tbl"><table><thead><tr><th>Person</th><th>Role per sheet</th><th>Q target</th><th>Quarter to date</th><th>% of target</th><th>Still to bill</th><th>Commission (sheet)</th></tr></thead><tbody>
+  const cTip=(r,nm)=>{ const q=r.q, b=r.qtd, t1=Math.max(0,Math.min(b,110000)-70000)*0.2, t2=Math.max(0,b-110000)*0.3, tm=q.team;
+    return CALC(nm+': commission','Quarter '+qn,[['Quarter billings to date',F(b)],['20% of billings from $70,000 to $110,000',F(t1)],['30% of billings above $110,000',F(t2)],
+      tm?['Department billings, quarter',F(tm.b),'g']:null, tm?['Department fully loaded cost × 2.8',F(tm.hurdle),'g']:null, tm?[tm.met?'Hurdle met':'Hurdle not met: no commission',tm.met?'yes':'no','g']:null,
+      q.noComm?['NO COMMS on the sales sheet','none','g']:null, ['= Commission',F(q.comm||0),'s'],
+      ...qm.filter(k=>commAcc(r.e,k)).map(k=>['accrued in '+mShort(k),F(commAcc(r.e,k)),'g']),
+      q.sheetComm!=null?['Sales sheet figure (not used)',F(q.sheetComm),'g']:null],
+      q.manager?'Managing consultant or director: paid on their own billings only when the department clears 2.8× its fully loaded cost for the quarter.':'');};
+  return head+`<div class="tbl"><table><thead><tr><th>Person</th><th>Role per sheet</th><th>Q threshold</th><th>Quarter to date</th><th>% of threshold</th><th>Still to bill</th><th>Commission</th></tr></thead><tbody>
     ${rows.map(r=>{const p=r.q.target?r.qtd/r.q.target:null, nm=esc(r.e.name), still=(r.q.target||0)-r.qtd;return `<tr><td><b style="color:var(--ink)">${nm}</b><br><span class="mut" style="font-size:12px">${esc(r.d.label)}</span></td>
-      <td class="tx mut">${esc(r.q.role)}</td>
-      <td${r.q.target?CALC(nm+': quarterly target','Quarter '+qn,[['Role per sales sheet',esc(title(r.q.role))],['Quarterly target',F(r.q.target),'s']]):''}>${r.q.target?F(r.q.target):'<span class="mut">none</span>'}</td>
+      <td class="tx mut">${esc(r.q.role)}${r.q.manager?' <span class="mut" style="font-size:12px">(2.8× team)</span>':''}</td>
+      <td${r.q.target?CALC(nm+': quarterly threshold','Quarter '+qn,[['Commission threshold, all billers',F(r.q.target),'s'],['Role per sales sheet',esc(title(r.q.role)),'g']]):''}>${r.q.target?F(r.q.target):'<span class="mut">none</span>'}</td>
       <td style="font-weight:700"${BD(nm+': quarter to date','Quarter '+qn,qm.map(k=>({l:mShort(k)+(k===DATA.current.key?' to date':k>DATA.current.key?' (not started)':''),v:r.e.bill[k]||0})),{keepOrder:true,keepZero:true,total:r.qtd})}>${F(r.qtd)}</td>
-      <td class="${p===null?'mut':p>=1?'pos':'neg'}"${p===null?'':CALC(nm+': % of target','Quarter '+qn,[['Quarter to date',F(r.qtd)],['÷ Quarterly target',F(r.q.target)],['= % of target',PCT(p),'s'],['Months started',started.length+' of 3','g']])}>${p===null?'–':(p*100).toFixed(0)+'%'}</td>
-      <td class="${!r.q.target?'mut':still>0?'neg':'pos'}"${r.q.target?CALC(nm+': still to bill','Quarter '+qn,[['Quarterly target',F(r.q.target)],['Less quarter to date',F(-r.qtd)],[still>0?'= Still to bill':'= Over target by',F(Math.abs(still)),'s'],still>0?['Per month left ('+left+')',F(still/left),'g']:null]):''}>${!r.q.target?'–':(still>0?F(still):'+'+F(-still))}</td>
-      <td class="${r.q.comm>0?'pos':'mut'}"${r.q.comm>0?BD(nm+': commission','Quarter '+qn+' · spread by billings in each month',qm.map(k=>({l:mShort(k),v:commAcc(r.e,k)})),{keepOrder:true,total:r.q.comm,note:'Indicative, per the sales sheet. Not in cost.'}):''}>${r.q.noComm?'<span class="mut">no comms</span>':r.q.comm>0?F(r.q.comm):'–'}</td></tr>`}).join('')}
-    <tr class="tot"><td>Total</td><td></td><td${P('Quarterly targets',r=>r.q.target||0)}>${F(T.t)}</td><td${P('Quarter to date',r=>r.qtd)}>${F(T.b)}</td>
-      <td${T.t?CALC('% of target, everyone','Quarter '+qn,[['Quarter to date',F(T.b)],['÷ Quarterly targets',F(T.t)],['= % of target',PCT(T.b/T.t),'s']]):''}>${T.t?(T.b/T.t*100).toFixed(0)+'%':'–'}</td>
-      <td${P('Still to bill',r=>Math.max((r.q.target||0)-r.qtd,0))}>${F(rows.reduce((s,r)=>s+Math.max((r.q.target||0)-r.qtd,0),0))}</td><td${P('Commission (sheet)',r=>r.q.comm||0)}>${F(T.c)}</td></tr>
+      <td class="${p===null?'mut':p>=1?'pos':'neg'}"${p===null?'':CALC(nm+': % of threshold','Quarter '+qn,[['Quarter to date',F(r.qtd)],['÷ Quarterly threshold',F(r.q.target)],['= % of threshold',PCT(p),'s'],['Months started',started.length+' of 3','g']])}>${p===null?'–':(p*100).toFixed(0)+'%'}</td>
+      <td class="${!r.q.target?'mut':still>0?'neg':'pos'}"${r.q.target?CALC(nm+': still to bill','Quarter '+qn,[['Quarterly threshold',F(r.q.target)],['Less quarter to date',F(-r.qtd)],[still>0?'= Still to bill':'= Over threshold by',F(Math.abs(still)),'s'],still>0?['Per month left ('+left+')',F(still/left),'g']:null]):''}>${!r.q.target?'–':(still>0?F(still):'+'+F(-still))}</td>
+      <td class="${r.q.comm>0?'pos':'mut'}"${r.q.noComm?'':cTip(r,nm)}>${r.q.noComm?'<span class="mut">no comms</span>':r.q.comm>0?F(r.q.comm):'–'}</td></tr>`}).join('')}
+    <tr class="tot"><td>Total</td><td></td><td${P('Quarterly thresholds',r=>r.q.target||0)}>${F(T.t)}</td><td${P('Quarter to date',r=>r.qtd)}>${F(T.b)}</td>
+      <td${T.t?CALC('% of threshold, everyone','Quarter '+qn,[['Quarter to date',F(T.b)],['÷ Quarterly thresholds',F(T.t)],['= % of threshold',PCT(T.b/T.t),'s']]):''}>${T.t?(T.b/T.t*100).toFixed(0)+'%':'–'}</td>
+      <td${P('Still to bill',r=>Math.max((r.q.target||0)-r.qtd,0))}>${F(rows.reduce((s,r)=>s+Math.max((r.q.target||0)-r.qtd,0),0))}</td><td${P('Commission',r=>r.q.comm||0)}>${F(T.c)}</td></tr>
     </tbody></table></div></section>`;
 }
 function summary(){
@@ -1385,7 +1392,7 @@ function deptPage0(dn){
       <div class="chip ${a.b>=ref?'up':'dn'}"${T.m}>${X(a.mult)} achieved</div>${g?`<div class="sub"><span${T.be}>Break-even ${F(a.bev)}</span></div>`:''}</div>
     <div class="kpi"><div class="lab">Gap</div><div class="val ${a.b-ref>=0?'pos':'neg'}"${T.gap}>${a.b-ref>=0?'+'+F(a.b-ref):F(a.b-ref)}</div>
       <div class="sub">${a.b>=ref?'Ahead':a.b>=a.bev?'Above break-even':'Below break-even'}</div></div>
-    <div class="kpi"><div class="lab">Net profit${INFO('Billings less commission accrued on the sales sheet, cost of employment and a salary-weighted share of non-payroll overhead from Xero, and the SEEK ads posted (job advertising, from the SEEK ad usage report).')}</div><div class="val ${a.ct>=0?'pos':'neg'}"${T.ct}>${F(a.ct)}</div>
+    <div class="kpi"><div class="lab">Net profit${INFO('Billings less commission accrued, cost of employment and a per-seat share of non-payroll overhead from Xero, and the SEEK ads posted (job advertising, from the SEEK ad usage report).')}</div><div class="val ${a.ct>=0?'pos':'neg'}"${T.ct}>${F(a.ct)}</div>
       <div class="sub"><span${P('net profit',x=>x.ct,{signed:true,sort:'val',team:true,tot:a.ct})}>By person</span></div></div></div>`
    :`<div class="kpis"><div class="kpi"><div class="lab">Cost</div><div class="val"${T.c}>${F(a.c)}</div><div class="sub">${a.heads} people</div></div>
     <div class="kpi"><div class="lab">Billing target${INFO('Recovered through the '+mm.tg.toFixed(2)+'× the fee departments carry. A separate target would count this cost twice.')}</div><div class="val">None</div></div></div>`;
@@ -1410,7 +1417,7 @@ function deptPage0(dn){
       r3:r3.c&&!sup&&!r.agg?CALC(n+': last 3 closed months',r3.ks.map(mShort).join(', '),[['Billings (GP)',F(r3.b)],['÷ Cost of employment',F(r3.c)],['= GP to salary',X(r3.mult),'s']].concat(xMult(mm.be,mm.tg))):'',
       ct:CALC(n+': net profit',pn,[['Billings (GP)',F(x.b)],['Less commission accrued (sheet)',F(-x.ca)],['Less cost of employment',F(-x.c)],['Less share of overhead',F(-x.oh)],x.ad?['Less SEEK ads posted',F(-x.ad)]:null,['= Net profit',SG(x.ct),'s']])};};
   const info='Cost is base pay, leave and package allowances plus super, payroll tax and WorkCover'+(PER!=='CUR'?', with closed months normalised from weekly pays to a calendar month':'')+'. Commission, bonus and termination payments are shown separately and are not in cost.'
-    +(d.fee?' Net profit is billings less commission accrued on the sales sheet, cost and a salary-weighted share of non-payroll overhead from Xero, and the SEEK ads posted (job advertising, from the SEEK ad usage report). The 3-month multiple covers the last three closed months.':'');
+    +(d.fee?' Net profit is billings less commission accrued, cost and a per-seat share of non-payroll overhead from Xero, and the SEEK ads posted (job advertising, from the SEEK ad usage report). The 3-month multiple covers the last three closed months.':'');
   const r3T=(()=>{const r=a.mem.map(e=>Object.assign(roll3(e),{n:e.name})).filter(x=>x.c);const c3=r.reduce((s,x)=>s+x.c,0),b3=r.reduce((s,x)=>s+x.b,0);
     return {v:c3?X(b3/c3):'–',t:c3?CALC(lab+': last 3 closed months',(r[0]?r[0].ks.map(mShort).join(', '):''),[['Billings (GP)',F(b3)],['÷ Cost of employment',F(c3)],['= GP to salary',X(b3/c3),'s']]):''};})();
   return (typeof noteBlock==='function'?noteBlock('dept',dn,'Note: '+d.label):'')+kp+`<section class="blk"><div class="hd"><h2>${lab}</h2><div class="rt">${pn}</div></div>
@@ -1741,11 +1748,11 @@ function gSummary(){
   return `<div class="kpis">
     <div class="kpi"><div class="lab">Group billings (GP)${INFO('Permanent fees and billings (GP) across the entities, in A$.'+fxTxt)}</div><div class="val"${E('Group billings (GP)',r=>r.b)}>${F(T.b)}</div><div class="sub">${ents.length} entit${ents.length>1?'ies':'y'}</div></div>
     <div class="kpi ${T.c?(rows.every(r=>!r.c||r.b/r.c>=r.be)?'':'neg'):''}"><div class="lab">GP to salary${INFO('Billings (GP) ÷ fully loaded salary of the fee teams, all entities in A$. Each entity is still judged against its own break-even and target: '+rows.map(r=>ENTNM[r.ent]+' '+r.be.toFixed(2)+'× / '+r.tg.toFixed(2)+'×').join(', ')+'.')}</div><div class="val"${CALC('GP to salary, Woods Group',pn,[['Group billings (GP)',F(T.b)],['÷ Fee-team salary',F(T.c)],['= GP to salary',X(T.c?T.b/T.c:0),'s']].concat(rows.map(r=>[ENTNM[r.ent],r.c?X(r.b/r.c):'–','g'])))}>${T.c?X(T.b/T.c):'–'}</div><div class="sub">Blended target ${T.c?X(T.tgt/T.c):'–'}</div></div>
-    <div class="kpi ${T.ct<0?'neg':''}"><div class="lab">ROGP${INFO('Return on GP: net profit after the salary-weighted overhead allocation ÷ GP, all entities in A$.')}</div><div class="val"${E('Net profit (after overhead)',r=>r.ct,{signed:true,sort:'val',after:[['÷ Group billings (GP)',F(T.b)],['= ROGP',PC(T.b?T.ct/T.b:null),'s']]})}>${PC(T.b?T.ct/T.b:null)}</div><div class="sub">Net profit ${F(T.ct)} ÷ GP</div></div>
+    <div class="kpi ${T.ct<0?'neg':''}"><div class="lab">ROGP${INFO('Return on GP: net profit after the overhead allocation (per seat; North America by salary) ÷ GP, all entities in A$.')}</div><div class="val"${E('Net profit (after overhead)',r=>r.ct,{signed:true,sort:'val',after:[['÷ Group billings (GP)',F(T.b)],['= ROGP',PC(T.b?T.ct/T.b:null),'s']]})}>${PC(T.b?T.ct/T.b:null)}</div><div class="sub">Net profit ${F(T.ct)} ÷ GP</div></div>
     <div class="kpi"><div class="lab">Fee-team cost${INFO('Fully loaded cost of the fee earners in each entity, in A$.')}</div><div class="val"${E('Fee-team cost',r=>r.c)}>${F(T.c)}</div><div class="sub">${rows.some(r=>r.est)?'Includes estimates':'Actual'}</div></div>
     <div class="kpi"><div class="lab">Gap to break-even${INFO('Each entity\'s billings less its cost × its own break-even multiple, added up.')}</div><div class="val ${gapCls(T.b-T.bev)}"${E('Gap to break-even',r=>r.b-r.bev,{signed:true,sort:'val'})}>${T.b-T.bev>=0?'+':''}${F(T.b-T.bev)}</div><div class="sub">Each entity's own multiple</div></div>
     <div class="kpi"><div class="lab">Gap to target${INFO('Each entity\'s billings less its cost × its own target multiple (Recruitment 3.00×, Search and North America 2.00×), added up.')}</div><div class="val ${gapCls(T.b-T.tgt)}"${E('Gap to target',r=>r.b-r.tgt,{signed:true,sort:'val'})}>${T.b-T.tgt>=0?'+':''}${F(T.b-T.tgt)}</div><div class="sub">Targets: Recruitment 3.00×, others 2.00×</div></div>
-    <div class="kpi"><div class="lab">Net profit${INFO('Billings less commission, cost of employment, a salary-weighted share of overhead and SEEK ads posted, in each entity.')}</div><div class="val ${gapCls(T.ct)}"${E('Net profit',r=>r.ct,{signed:true,sort:'val'})}>${F(T.ct)}</div><div class="sub">After overhead share</div></div>
+    <div class="kpi"><div class="lab">Net profit${INFO('Billings less commission, cost of employment, a share of overhead (per seat; North America by salary) and SEEK ads posted, in each entity.')}</div><div class="val ${gapCls(T.ct)}"${E('Net profit',r=>r.ct,{signed:true,sort:'val'})}>${F(T.ct)}</div><div class="sub">After overhead share</div></div>
     <div class="kpi"><div class="lab">Xero net profit${INFO('Unreviewed Xero net profit for closed months only. A month counts as closed from the 15th of the following month.')}</div><div class="val ${gapCls(T.xnp)}"${xks.length?E('Xero net profit',r=>r.xnp,{signed:true,sort:'val'}):''}>${xks.length?F(T.xnp):'–'}</div><div class="sub">${xks.length?'Closed: '+xks.map(lab).join(', '):'No closed month yet'}</div></div>
   </div>
   <section class="blk"><div class="hd"><h2>Entities, ${pn}${INFO('Each entity is measured against its own multiples, then added up.'+fxTxt+' A month counts as closed from the 15th of the following month.')}</h2><div class="rt">A$</div></div>
@@ -1839,7 +1846,7 @@ function salesPaint(){
    ===================================================================== */
 let PLREV=false; let RT='dash', PERSET=false, PLV='det', BSV='side', PLG='side', BSD='det'; const COLL=new Set();
 const vtog=(k,cur,opts)=>`<div class="vtog" role="group">${opts.map(([v,t])=>`<button type="button" data-${k}="${v}" class="${v===cur?'on':''}">${t}</button>`).join('')}</div>`;
-const RTABS=[{id:'dash',t:'Dashboard'},{id:'pl',t:'P&L'},{id:'bs',t:'Balance Sheet'},{id:'cf',t:'Cash Flow Summary'},{id:'sales',t:'Sales'},{id:'apar',t:'Debtors & Creditors'},{id:'calc',t:'Calcs'}];
+const RTABS=[{id:'dash',t:'Dashboard'},{id:'pl',t:'P&L'},{id:'bs',t:'Balance Sheet'},{id:'sales',t:'Sales'},{id:'apar',t:'Debtors & Creditors'},{id:'calc',t:'Calcs'}];
 const MNL=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const kLong=k=>MNL[+k.slice(5,7)-1]+' '+k.slice(0,4);
 const kShort=k=>MNL[+k.slice(5,7)-1].slice(0,3)+' '+k.slice(2,4);
@@ -2534,7 +2541,7 @@ function calcPage(){
       ${tb(['Department','Billings (GP)','Net profit','Net margin'],fee.map(x=>tr([esc(x.d.label),F(x.a.b),F(x.a.ct),x.a.b?PCT(x.a.ct/x.a.b):'–'])),tr(['Fee departments',F(T(a=>a.b)),F(T(a=>a.ct)),T(a=>a.b)?PCT(T(a=>a.ct)/T(a=>a.b)):'–'],'tot'))}</section>`;
     /* net profit bridge */
     h+=`<section class="blk"><div class="hd"><h2>${nm}: net profit by department</h2><div class="rt">${pn}</div></div>
-      ${cnote('Billings (GP) per the sales sheet, less commission accrued on the sales sheet, less fully loaded cost of employment (pay, leave, allowances, super, payroll tax and WorkCover), less a salary-weighted share of Xero non-payroll overhead (plus the cost of anyone with no department), less SEEK ads posted.')}
+      ${cnote('Billings (GP) per the sales sheet, less commission accrued, less fully loaded cost of employment (pay, leave, allowances, super, payroll tax and WorkCover), less a per-seat share of Xero non-payroll overhead (plus the cost of anyone with no department), less SEEK ads posted.')}
       ${tb(['Department','Billings (GP)','Commission accrued','Cost of employment','Overhead share','SEEK ads','Net profit'],fee.map(x=>tr([esc(x.d.label),F(x.a.b),F(-x.a.ca),F(-x.a.c),F(-x.a.oh),F(-x.a.ad),'<b>'+F(x.a.ct)+'</b>'])),
         tr(['Fee departments',F(T(a=>a.b)),F(-T(a=>a.ca)),F(-T(a=>a.c)),F(-T(a=>a.oh)),F(-T(a=>a.ad)),F(T(a=>a.ct))],'tot')+tr(['Check: billings less each deduction, less net profit','','','','','',F(Math.abs(T(a=>a.b-a.ca-a.c-a.oh-a.ad-a.ct))<0.5?0:T(a=>a.b-a.ca-a.c-a.oh-a.ad-a.ct))],'sub'))}</section>`;
     /* net profit bridge */
@@ -2678,13 +2685,10 @@ function dashPage(){
   const ym=p=>GRP()?plConsSum(p.ks):plSum(ENT,p.ks), pon=p=>p.ks.every(on), pop=p=>'';
   const yv=per.map(p=>Object.assign({},p,{s:ym(p)})).filter(x=>x.s.n);
   /* trading income + gross profit and net profit bar charts removed 8 Oct 2026 (may return): see report.js.pre5 */
-  const mv=per.map(p=>{const k=p.ks[0], b=GRP()?bsGroup(k):bsAt(ENT,k), b0=GRP()?bsGroup(kPrev(k)):bsAt(ENT,kPrev(k)); return b&&b0?{l:p.l,on:pon(p),vs:[b.T.bank-b0.T.bank],tip:CALC('Net cash movement, '+p.long,'',[['Cash at bank, '+kEnd(kPrev(k)),F(b0.T.bank)],['Cash at bank, '+kEnd(k),F(b.T.bank)],['= Movement',SG(b.T.bank-b0.T.bank),'s']])}:null;}).filter(Boolean);
-  const mc=mv.length?gBars(mv,[['Net cash movement','#1baf7a','#d0583f']],{label:'Net cash movement by month'}):'';
-  const cash=per.map(p=>{const k=p.ks[p.ks.length-1], b=GRP()?bsGroup(k):bsAt(ENT,k);return {l:p.l,v:b?b.T.bank:null,on:pon(p),tip:b?BD('Cash at bank, '+(b.d?dLong(b.d):kEnd(k)),GRP()?'By entity, A$':'By account',GRP()?(b.parts||[]).map(p=>({l:p.l,v:p.b.T.bank})):Object.keys(b.L.bank).map(l=>({l,v:b.L.bank[l]})),{total:b.T.bank}):''};});
+  /* cash charts and the summarised cash flow removed 21 Dec 2026 (client feedback: they manage cash day to day); cash at bank stays as a KPI and on the balance sheet */
   const cur=GRP()?'A$':rUS()?'US$':'A$';
   /* summarised P&L for the period, with the trading income accounts shown */
   const plSumm=(()=>{ const sv=PLV, sr=PLREV; PLV='sum'; PLREV=true; let t=''; try{ t=plTable(plCols()); }finally{ PLV=sv; PLREV=sr; } return t; })();
-  const cfSumm=es.some(hasBS)?cfTable(cfCols()):'';
   const dE=GRP()?['R','S']:[ENT];
   return finFlags()+noteBlock('month','','Commentary',{big:true})+kpis
     +(()=>{ const ms=winBuckets(), pl=b=>GRP()?plConsSum(b.ks):plSum(ENT,b.ks), rows=ms.map(m=>({m,s:pl(m)}));
@@ -2693,12 +2697,9 @@ function dashPage(){
       return `<section class="blk"><div class="hd"><h2>Income and costs, ${isQ(PER)?'quarter by quarter':'month by month'}${INFO('Xero profit and loss: revenue (trading income), gross profit (revenue less cost of sales) and net profit (gross profit plus other income less operating expenses)'+(GRP()?'; Group consolidated in A$.':'.'))}</h2><div class="rt">${cur}</div></div><div class="chc">${mLine(D,'b',{sub:cur,noTotal:true,label:'Revenue, gross profit and net profit by month',h:260,ref:gpm?gpm*(isQ(PER)?3:1):null,refFrom:gpm?ms.findIndex(m=>m.key>=GOAL_FROM):0,refLab:gpm?'Profit goal '+FK(gpm*(isQ(PER)?3:1))+(isQ(PER)?' a quarter':' a month')+' from '+kShort(GOAL_FROM):''})}</div></section>`; })()
     +(plSumm?`<section class="blk"><div class="hd"><h2>Summarised profit and loss, ${pn}${INFO('Xero profit and loss in summary, with each trading income account shown. The full detail is on the P&amp;L tab.')}</h2><div class="rt">${cur}</div></div>${plSumm}</section>`:'')
     +mixOvhSection(wkM,ks,wkI)
-    +(cash.some(c=>c.v!=null)?`<section class="blk"><div class="hd"><h2>Cash, month by month</h2><div class="rt">${cur} · ${esc(winNote())} · selected period highlighted</div></div>
-      <div class="two"><div class="chc"><div class="cht">Net cash movement</div>${mc}</div><div class="chc"><div class="cht">Cash at bank, month end</div>${lineChart(cash,{label:'Cash at bank by month end'})}</div></div>${noteBlock('sec','cash','Note: Cash')}</section>`:'')
-    +(cfSumm?`<section class="blk"><div class="hd"><h2>Summarised cash flow, ${pn}${INFO('From Xero\'s cash-basis P&amp;L and the change in the other balance sheet accounts, ending at cash at bank. The full detail is on the Cash Flow Summary tab.')}</h2><div class="rt">${cur}</div></div>${cfSumm}</section>`:'')
     +(rUS()?'':deptLineSection(dE,GRP()?' Recruitment and W&amp;Co Search departments together, in A$.':''))
-    +(!rUS()?`<section class="blk"><div class="hd"><h2>Departments against cost, ${pn}${INFO('From the Sales tab: each fee department\'s billings against its people\'s fully loaded cost, with the break-even and target marks.')}</h2><div class="rt">Sorted by billings</div></div>${deptBars(dE)}${noteBlock('sec','depts','Note: Departments against cost')}</section>`+seekSection(dE)+deptShareSection(dE):'')
-    +(!GRP()&&!rUS()?`<section class="blk"><div class="hd"><h2>Department scorecard${INFO(scInfo())}</h2><div class="rt">${pn}</div></div>${scorecard()}</section>`:'')
+    +(GRP()?`<section class="blk"><div class="hd"><h2>Departments against cost, ${pn}${INFO('From the Sales tab: each fee department\'s billings against its people\'s fully loaded cost, with the break-even and target marks.')}</h2><div class="rt">Sorted by billings</div></div>${deptBars(dE)}${noteBlock('sec','depts','Note: Departments against cost')}</section>`+seekSection(dE)+deptShareSection(dE):rUS()?'':seekSection(dE))
+    +(!GRP()&&!rUS()?`<section class="blk"><div class="hd"><h2>Department scorecard${INFO(scInfo())}</h2><div class="rt">${pn}</div></div>${scorecard()}</section>`+tempsByClientSection():'')
     +(!GRP()&&!rUS()?heatMapSection(deptsOf(ENT).filter(d=>d.fee)):'')
     +debtorsSection(end);
 }
@@ -2960,18 +2961,18 @@ function segHTML(ms,cur){
   return `<span class="seglab">Quarter</span><div class="pseg" role="group" aria-label="Quarter">${qs}</div><span class="seglab">Month</span><div class="pseg" role="group" aria-label="Month">${mb}</div>`;
 }
 
-/* ---------- overhead allocated by fully loaded salary ---------- */
+/* ---------- overhead allocated per seat (21 Dec 2026): pool ÷ seats in the month, one seat per person, part months pro rata ---------- */
 function ohRate(ent,k){ const p=((DATA.ovhPool||{})[ent]||{})[k]; return p&&p.rate||0; }
 function agg(e){
-  const o={g:0,s:0,pt:0,wc:0,c:0,b:0,est:false,paid:0,cm:0,tp:0,raw:0,ca:0,oh:0,ad:0,adN:0};
+  const o={g:0,s:0,pt:0,wc:0,c:0,b:0,est:false,paid:0,cm:0,tp:0,raw:0,ca:0,oh:0,ad:0,adN:0,seat:0};
   const en=entOf(e), d=dep(e.dept), fee=!!(d&&(d.fee||d.temp));
   perMonths().forEach(k=>{const c=e.cost[k]; if(c){o.g+=c.g;o.s+=c.s;o.pt+=c.pt;o.wc+=c.wc;o.c+=c.c;o.paid+=c.paid||0;o.cm+=c.cm||0;o.tp+=c.tp||0;o.raw+=c.raw||0;
-      if(c.b==='E')o.est=true; if(c.c&&fee) o.oh+=c.c*ohRate(en,k);}
+      if(c.b==='E')o.est=true; if(c.c&&fee){ const st=c.seat!=null?c.seat:1, p=((DATA.ovhPool||{})[en]||{})[k]; o.seat+=st; o.oh+=p&&p.seats?st*p.pool/p.seats:c.c*ohRate(en,k); }}
     o.b+=e.bill[k]||0; o.ca+=commAcc(e,k); o.ad+=(e.ads||{})[k]||0; o.adN+=(e.adN||{})[k]||0;});
   const mm=M(); o.bev=o.c*mm.be; o.tgt=o.c*mm.tg; o.gap=o.b-o.tgt; o.mult=o.c?o.b/o.c:0;
   o.op=o.b-o.ca-o.c-o.ad; o.ct=o.op-o.oh; o.rogp=o.b?o.ct/o.b:null; return o;
 }
-/* North America: the same salary-weighted share, from the LLC's per-head overhead converted to a rate per $1 of salary */
+/* North America (unchanged 21 Dec 2026): a salary-weighted share, from the LLC's per-head overhead converted to a rate per $1 of salary */
 function ohU(n,k){ const u=U(), c=((u.cost||{})[n]||{})[k]; if(!c||!c.c) return 0; const r=(u.ovhR||{})[k]; return r!=null?c.c*r:((u.ovh||{})[k]||0); }
 function uOh(n,ks){ return ks.reduce((s,k)=>s+ohU(n,k),0); }
 
@@ -2987,25 +2988,56 @@ const stc=(np,bud,g2s)=>bud!=null?(np>=bud?'ok':np>=0?'mid':'bad'):(np<0?'bad':g
 function divRows(ent,withTemp){
   const sE=ENT; ENT=ent; const ks=perMonths();
   const rows=deptsOf(ent).filter(d=>d.fee||(withTemp&&d.temp)).map(d=>{const a=deptAgg(d.name), op=a.b-a.c-a.ca-a.ad, np=op-a.oh, bud=budSum(ent,d.name,ks,'np');
-    return {d,a,gp:a.b,ppl:a.c,cm:a.ca,ad:a.ad,dc:a.c+a.ca+a.ad,op,oh:a.oh,np,bud,bgp:budSum(ent,d.name,ks,'gp'),rogp:a.b?np/a.b:null,g2s:a.c?a.b/a.c:null,est:a.est};})
+    return {d,a,gp:a.b,ppl:a.c,cm:a.ca,ad:a.ad,dc:a.c+a.ca+a.ad,op,oh:a.oh,seat:a.seat||0,np,bud,bgp:budSum(ent,d.name,ks,'gp'),rogp:a.b?np/a.b:null,g2s:a.c?a.b/a.c:null,est:a.est};})
     .filter(r=>r.gp||r.ppl||r.ad);
   ENT=sE; return rows;
 }
 function poolRec(ent,ks){
   const P=(DATA.ovhPool||{})[ent]||{}, t={opex:0,int:0,cos:0,ua:0,nonfee:0,oth:0,pool:0,unb:0,carried:[],avg:'',has:false};
-  ks.forEach(k=>{const p=P[k]; if(!p||p.pool==null) return; t.has=true; t.opex+=p.opex||0; t.cos+=p.cos||0; t.ua+=p.ua||0; t.nonfee+=p.nonfee||0; t.oth+=p.oth||0; t.int+=p.int||0; t.pool+=p.pool||0; if(!p.base) t.unb+=p.pool||0; if(p.carried){ t.carried.push(k); if(/\|/.test(p.carried)) t.avg=p.carried.split('|').map(mShort).join(' to '); }});
+  ks.forEach(k=>{const p=P[k]; if(!p||p.pool==null) return; t.has=true; t.opex+=p.opex||0; t.cos+=p.cos||0; t.ua+=p.ua||0; t.nonfee+=p.nonfee||0; t.oth+=p.oth||0; t.int+=p.int||0; t.pool+=p.pool||0; if(p.seats!=null?!p.seats:!p.base) t.unb+=p.pool||0; if(p.carried){ t.carried.push(k); if(/\|/.test(p.carried)) t.avg=p.carried.split('|').map(mShort).join(' to '); }});
   return t;
+}
+/* ---------- departments with temps apportioned by client (21 Dec 2026): a view only, Divisions keeps Temps separate ---------- */
+function tempsByClientSection(){
+  const A=(DATA.temps||{}).alloc; if(ENT!=='R'||!A||NARROW()) return '';
+  const ks=perMonths(), pn=esc(perName()), rows=divRows('R',true), fee=rows.filter(r=>r.d.fee), tp=rows.filter(r=>r.d.temp);
+  if(!tp.length) return '';
+  const tGP=tp.reduce((s,r)=>s+r.gp,0), tDC=tp.reduce((s,r)=>s+r.dc,0), tOH=tp.reduce((s,r)=>s+r.oh,0), tNP=tp.reduce((s,r)=>s+r.np,0);
+  const al=dn=>ks.reduce((t,k)=>{const z=(A[dn]||{})[k]; if(z){t.rev+=z.rev||0;t.cos+=z.cos||0;} return t;},{rev:0,cos:0});
+  const feeN=fee.map(r=>r.d.name), oth=Object.keys(A).filter(d=>!feeN.includes(d)).reduce((t,d)=>{const x=al(d); t.rev+=x.rev; t.cos+=x.cos; return t;},{rev:0,cos:0});
+  const L=fee.map(r=>{const x=al(r.d.name); return {r,l:r.d.label,col:DCOL[r.d.name]||7,dn:r.d.name,gp:r.gp,rev:x.rev,cos:x.cos,tg:x.rev-x.cos,dc:r.dc,oh:r.oh,np0:r.np};});
+  if(Math.abs(oth.rev)+Math.abs(oth.cos)>=0.5) L.push({l:'No fee department',col:8,gp:0,rev:oth.rev,cos:oth.cos,tg:oth.rev-oth.cos,dc:0,oh:0,np0:0,x:'Sales sheet temp lines or clients with no fee department.'});
+  const res=tGP-L.reduce((s,x)=>s+x.tg,0);
+  if(Math.abs(res)>=0.5) L.push({l:'Not matched to a client',col:8,gp:0,rev:null,cos:null,tg:res,dc:0,oh:0,np0:0,x:'Temp GP in the Temps division not linked to a client (FoundU lines with no operation, or Xero timing).'});
+  const RV=L.reduce((s,x)=>s+(x.rev||0),0);
+  L.forEach(x=>{const sh=RV?(x.rev||0)/RV:0; x.tdc=tDC*sh; x.toh=tOH*sh; x.gpw=x.gp+x.tg; x.npw=x.np0+x.tg-x.tdc-x.toh;});
+  const T=L.reduce((t,x)=>{['gp','rev','cos','tg','gpw','dc','tdc','oh','toh','npw','np0'].forEach(f=>t[f]+=(x[f]||0)); return t;},{gp:0,rev:0,cos:0,tg:0,gpw:0,dc:0,tdc:0,oh:0,toh:0,npw:0,np0:0});
+  const CL=(DATA.temps.clients||[]), cTip=x=>{ if(!x.dn) return x.x?TIP(tipHead(esc(x.l),pn)+'<div class="tn">'+esc(x.x)+'</div>'):'';
+    const it=CL.filter(c=>c.cd===x.dn).map(c=>({l:c.name,s:c.cdSrc==='FoundU rep'?'rep '+(c.rep||''):c.cdSrc||'',v:ks.reduce((s,k)=>{const m=(c.m||{})[k]; return s+(m?(m.ch||0)-(m.cost||0):0);},0)}));
+    return BD(esc(x.l)+': temp GP by client',pn+' · FoundU GP by week worked',it,{total:it.reduce((s,y)=>s+y.v,0),totLab:'FoundU GP',after:[['Temp GP apportioned (Xero for finished months)',F(x.tg),'s']],note:'Finished months share Xero temp revenue and cost of sales by each department\'s share of temp invoices issued; the client list is FoundU GP, the basis of the split.'}); };
+  const npT=x=>CALC(esc(x.l)+': net profit with temps',pn,[['Net profit without temps',F(x.np0)],['Add temp GP',F(x.tg)],Math.abs(x.tdc)>=0.5?['Less Temps direct costs (by temp revenue)',F(-x.tdc)]:null,Math.abs(x.toh)>=0.5?['Less Temps overhead (by temp revenue)',F(-x.toh)]:null,['= Net profit with temps',F(x.npw),'s']]);
+  const cell=v=>v==null?'<span class="mut">–</span>':F(v);
+  const row=x=>`<tr${x.dn?'':' class="sub"'}><td><i class="sw" style="background:var(--d${x.col})"></i>${esc(x.l)}</td><td>${F(x.gp)}</td><td>${cell(x.rev)}</td><td>${x.cos==null?'<span class="mut">–</span>':F(-x.cos)}</td><td${cTip(x)}>${F(x.tg)}</td><td style="font-weight:700">${F(x.gpw)}</td><td>${F(x.dc+x.tdc)}</td><td>${F(x.oh+x.toh)}</td><td class="${x.npw<0?'neg':''}"${npT(x)}>${F(x.npw)}</td><td class="${x.np0<0?'neg':''}">${F(x.np0)}</td></tr>`;
+  const d1=T.tg-tGP, d2=(T.npw)-(fee.reduce((s,r)=>s+r.np,0)+tNP);
+  const info='Temp revenue and cost of sales shared to the fee department that owns each client: the department set for the operation on the Operation_Map, otherwise the department of the FoundU rep. Finished months split Xero temp revenue and cost of sales by each department\'s share of temp invoices issued that month; the month in progress uses FoundU by week worked; months before FoundU use the temp lines on the sales sheet. Fee department direct costs and overhead are as in the Divisions table'+(Math.abs(tDC)+Math.abs(tOH)>=0.5?'; the Temps division\'s own direct costs and overhead are shared by temp revenue':'')+'. This is a view only: Divisions and the scorecard keep Temps as its own department.';
+  return `<section class="blk"><div class="hd"><h2>Departments with temps apportioned by client, ${pn}${INFO(info)}</h2><div class="rt">Recruitment</div></div>
+  <div class="tbl"><table class="v2"><thead><tr><th>Department</th><th>GP (perm)</th><th>Temp revenue</th><th>Temp cost of sales</th><th>Temp GP</th><th>GP with temps</th><th>Direct costs</th><th>Overhead</th><th>Net profit with temps</th><th>Net profit without temps</th></tr></thead><tbody>
+    ${L.map(row).join('')}
+    <tr class="tot"><td>Total</td><td>${F(T.gp)}</td><td>${F(T.rev)}</td><td>${F(-T.cos)}</td><td>${F(T.tg)}</td><td>${F(T.gpw)}</td><td>${F(T.dc+T.tdc)}</td><td>${F(T.oh+T.toh)}</td><td class="${T.npw<0?'neg':''}">${F(T.npw)}</td><td>${F(T.np0)}</td></tr>
+    <tr class="sub"><td>Check: temp GP against the Temps division (${F(tGP)})</td><td></td><td></td><td></td><td>${F(Math.abs(d1)<0.5?0:d1)}</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr class="sub"><td>Check: net profit with temps against Divisions total (${F(fee.reduce((s,r)=>s+r.np,0)+tNP)})</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td>${F(Math.abs(d2)<0.5?0:d2)}</td><td></td></tr>
+  </tbody></table></div></section>`;
 }
 function divPage(){
   const ks=perMonths(), pn=esc(perName()), rows=divRows(ENT,true);
   if(!rows.length) return `<div class="enote">No fee department billings or cost in ${pn}.</div>`;
-  const T=rows.reduce((t,r)=>{['gp','ppl','cm','ad','dc','op','oh','np'].forEach(f=>t[f]+=r[f]); if(r.bud!=null){t.bud=(t.bud||0)+r.bud;} return t;},{gp:0,ppl:0,cm:0,ad:0,dc:0,op:0,oh:0,np:0,bud:null});
+  const T=rows.reduce((t,r)=>{['gp','ppl','cm','ad','dc','op','oh','np','seat'].forEach(f=>t[f]+=r[f]); if(r.bud!=null){t.bud=(t.bud||0)+r.bud;} return t;},{gp:0,ppl:0,cm:0,ad:0,dc:0,op:0,oh:0,np:0,seat:0,bud:null});
   const anyBud=rows.some(r=>r.bud!=null), mm=M();
   /* Temps (labour hire) is its own department (15 Dec 2026): shown after a fee-department subtotal, never in GP to salary */
   const FT=rows.filter(r=>r.d.fee).reduce((t,r)=>{['gp','ppl','cm','ad','dc','op','oh','np'].forEach(f=>t[f]+=r[f]); return t;},{gp:0,ppl:0,cm:0,ad:0,dc:0,op:0,oh:0,np:0}), TPr=rows.filter(r=>r.d.temp);
   const dcTip=r=>CALC(esc(r.d?r.d.label:'Total')+': direct costs',pn,[['Fully loaded salaries',F(r.ppl)],['Commission (accrued)',F(r.cm)],['SEEK ads posted',F(r.ad)],['= Direct costs',F(r.dc),'s']]);
   const npTip=r=>CALC(esc(r.d?r.d.label:'Total')+': net profit',pn,[['GP (billings)',F(r.gp)],['Less direct costs',F(-r.dc)],['= Operating profit',F(r.op)],['Less overhead allocation',F(-r.oh)],['= Net profit',F(r.np),'s'],['ROGP (NP ÷ GP)',PC(r.gp?r.np/r.gp:null)]]);
-  const ohTip=r=>CALC(esc(r.d.label)+': overhead allocation',pn,[['Fully loaded salaries',F(r.ppl)],['Share of fee-team salaries',PC(T.ppl?r.ppl/T.ppl:null)],['= Overhead allocated',F(r.oh),'s']],'Overhead is shared in proportion to fully loaded salary, month by month.');
+  const ohTip=r=>CALC(esc(r.d.label)+': overhead allocation',pn,[['Seat months (people on payroll)',(r.seat||0).toFixed(2)],['Share of all seat months',PC(T.seat?r.seat/T.seat:null)],['Overhead per seat month',r.seat?F(r.oh/r.seat):'–','g'],['= Overhead allocated',F(r.oh),'s']],'Overhead is shared per seat, month by month: the month\'s pool ÷ the people on fee department payroll that month. One seat per person whatever their salary; starters and leavers count for the days employed.');
   const row=r=>`<tr><td><i class="sw" style="background:var(--d${DCOL[r.d.name]||7})"></i><a href="#" class="tlink" data-page="dept:${esc(r.d.name)}" title="Open ${esc(r.d.label)}">${esc(r.d.label)} <span aria-hidden="true">›</span></a>${r.est?'*':''}</td><td>${F(r.gp)}</td><td${dcTip(r)}>${F(r.dc)}</td><td>${F(r.op)}</td><td${ohTip(r)}>${F(r.oh)}</td>
     <td class="${r.np<0?'neg':''}"${npTip(r)}>${F(r.np)}</td><td>${BL(r.bud)}</td><td>${r.bud==null?'<span class="mut">–</span>':SG(r.np-r.bud)}</td>
     <td class="pill"><span class="st ${stc(r.np,r.bud,r.g2s)}">${PC(r.rogp)}</span></td><td>${r.g2s==null?'–':X(r.g2s)}</td></tr>`;
@@ -3013,12 +3045,13 @@ function divPage(){
   const skFlag=seekFlag(ks,[ENT]), skMiss=seekGap(ks), skJa=skMiss.length?jobAdsXero([ENT],skMiss.filter(k=>ks.includes(k))):0;
   const kp=(l,v,s,c)=>`<div class="kpi"><div class="lab">${l}</div><div class="val ${c||''}">${v}</div>${s?`<div class="sub">${s}</div>`:''}</div>`;
   return `${skFlag}<div class="kpis">${kp('GP',F(T.gp),TPr.length?'Fee departments '+F(FT.gp)+' · Temps '+F(T.gp-FT.gp):pn)}${kp('Net profit',F(T.np),'After overhead allocation',T.np<0?'neg':'')}${kp('ROGP',PC(T.gp?T.np/T.gp:null),'Net profit ÷ GP')}${kp('GP to salary',FT.ppl?X(FT.gp/FT.ppl):'–','Fee departments · break-even '+mm.be.toFixed(2)+'×'+(goal()?' · target '+mm.tg.toFixed(2)+'×':''))}</div>
-  <section class="blk"><div class="hd"><h2>Divisions, ${pn}${INFO('GP is billings from the sales sheet (the block a line sits in decides the department). Temps (labour hire) is its own department, kept apart from the fee departments: its GP is Xero temp GP for finished months and FoundU GP by week worked for the month in progress (the Temps page has the detail). It has no staff mapped to it, so it carries no salary or overhead. GP to salary is for the fee departments only. Direct costs are fully loaded salaries (base pay, leave, allowances, super, payroll tax, WorkCover), commission accrued from the sales sheet and SEEK ads posted. Overhead is the pool below, allocated to each fee department in proportion to its fully loaded salaries. ROGP = net profit ÷ GP. Budget columns stay blank until a budget is loaded. * includes the month in progress (estimated cost).','Divisions')}</h2><div class="rt">${anyBud?'Budget loaded':'No budget loaded yet'}</div></div>
+  <section class="blk"><div class="hd"><h2>Divisions, ${pn}${INFO('GP is billings from the sales sheet (the block a line sits in decides the department). Temps (labour hire) is its own department, kept apart from the fee departments: its GP is Xero temp GP for finished months and FoundU GP by week worked for the month in progress (the Temps page has the detail). It has no staff mapped to it, so it carries no salary or overhead. GP to salary is for the fee departments only. Direct costs are fully loaded salaries (base pay, leave, allowances, super, payroll tax, WorkCover), commission accrued and SEEK ads posted. Overhead is the pool below, allocated per seat: each month\'s pool ÷ the people on fee department payroll that month, one seat each whatever their salary, part months for starters and leavers. ROGP = net profit ÷ GP. Budget columns stay blank until a budget is loaded. * includes the month in progress (estimated cost).','Divisions')}</h2><div class="rt">${anyBud?'Budget loaded':'No budget loaded yet'}</div></div>
   <div class="tbl"><table class="v2"><thead><tr><th>Department</th><th>GP</th><th>Direct costs</th><th>Operating profit</th><th>Overhead</th><th>Net profit</th><th>Budget net profit</th><th>Variance</th><th>ROGP</th><th>GP to salary</th></tr></thead><tbody>
     ${rows.filter(r=>!r.d.temp).map(row).join('')}
     ${TPr.length?`<tr class="sub"><td>Fee departments</td><td>${F(FT.gp)}</td><td>${F(FT.dc)}</td><td>${F(FT.op)}</td><td>${F(FT.oh)}</td><td class="${FT.np<0?'neg':''}">${F(FT.np)}</td><td></td><td></td><td>${PC(FT.gp?FT.np/FT.gp:null)}</td><td>${FT.ppl?X(FT.gp/FT.ppl):'–'}</td></tr>`+TPr.map(row).join(''):''}
     <tr class="tot"><td>Total</td><td>${F(T.gp)}</td><td${dcTip(T)}>${F(T.dc)}</td><td>${F(T.op)}</td><td>${F(T.oh)}</td><td class="${T.np<0?'neg':''}"${npTip(T)}>${F(T.np)}</td><td>${BL(anyBud?T.bud:null)}</td><td>${anyBud?SG(T.np-T.bud):'<span class="mut">–</span>'}</td><td>${PC(T.gp?T.np/T.gp:null)}</td><td>${TPr.length?'–':T.ppl?X(T.gp/T.ppl):'–'}</td></tr>
   </tbody></table></div></section>
+  ${tempsByClientSection()}
   ${P.has?`<section class="blk"><div class="hd"><h2>Overhead pool, ${pn}${INFO('Everything that is not a fee department\'s own direct cost: Xero operating expenses other than payroll (ATO and other interest included), cost of sales other than SEEK ads, temp and the W&amp;Co Search recharge, people with no department and the non-fee departments, less recurring other income (Service Income, interest received). Grants, asset sales and other one-offs are left out. Closed months come from Xero; months not yet closed use the average of the last 12 closed months (the current month pro rata). Agreed 25 and 30 Nov 2026.','Overhead pool')}</h2><div class="rt">${P.carried.length?'Xero part for '+P.carried.map(mShort).join(', ')+' estimated'+(P.avg?' (average of '+P.avg+')':''):'Closed months, from Xero'}</div></div>
   <div class="tbl"><table class="v2"><thead><tr><th>Item</th><th>Amount</th></tr></thead><tbody>
     <tr><td>Non-payroll operating expenses (Xero)${P.int?` <span class="mut">incl. interest ${F(P.int)}</span>`:''}</td><td>${F(P.opex)}</td></tr>
@@ -3078,7 +3111,7 @@ function pplPage0(){
       </tbody></table></div></section>`;
   }
   const anyBud=rows.some(r=>r.bud!=null);
-  const tip=r=>CALC(esc(r.name),pn,[['GP (billings)',F(r.b)],['Less fully loaded salary',F(-r.c)],['Less commission (accrued)',F(-r.ca)],['Less SEEK ads posted',F(-r.ad)],['= Operating profit',F(r.op)],['Less overhead (by salary)',F(-r.oh)],['= Net profit',F(r.np),'s'],['ROGP',PC(r.rogp)],['GP to salary',r.g2s==null?'–':X(r.g2s)]]);
+  const tip=r=>CALC(esc(r.name),pn,[['GP (billings)',F(r.b)],['Less fully loaded salary',F(-r.c)],['Less commission (accrued)',F(-r.ca)],['Less SEEK ads posted',F(-r.ad)],['= Operating profit',F(r.op)],['Less overhead (per seat)',F(-r.oh)],['= Net profit',F(r.np),'s'],['ROGP',PC(r.rogp)],['GP to salary',r.g2s==null?'–':X(r.g2s)]]);
   return `<section class="blk"><div class="hd"><h2>People, ${pn}${INFO(info,'People')}</h2><div class="rt">${rows.filter(r=>!r.line).length} people</div></div>${fil}
     <div class="tbl"><table class="v2"><thead><tr><th>Person</th><th>GP</th><th>Salary</th><th>GP to salary</th><th>Commission</th><th>SEEK ads</th><th>Operating profit</th><th>Overhead</th><th>Net profit</th><th>ROGP</th>${anyBud?'<th>Budget GP</th>':''}</tr></thead><tbody>
     ${rows.map(r=>`<tr${r.line?' class="rec"':''}><td>${nm(r)}</td><td>${F(r.b)}</td><td>${r.c?F(r.c):'<span class="mut">–</span>'}</td><td class="pill">${r.g2s==null?'<span class="mut">–</span>':`<span class="st ${mvc(r.g2s)}">${X(r.g2s)}</span>`}</td><td>${F(r.ca)}</td><td>${F(r.ad)}</td><td>${F(r.op)}</td><td>${F(r.oh)}</td><td class="${r.np<0?'neg':''}"${tip(r)}>${F(r.np)}</td><td>${PC(r.rogp)}</td>${anyBud?`<td>${BL(r.bud)}</td>`:''}</tr>`).join('')}
@@ -3091,7 +3124,7 @@ function heatSection(fee){
   const rows=pplRows(ENT,'').filter(r=>!r.line).sort((a,b)=>b.np-a.np), pn=esc(perName());
   if(!rows.length) return '';
   const pick=rows.length>8?rows.slice(0,4).concat(rows.slice(-4)):rows;
-  return `<section class="blk" id="sec-ppl"><div class="hd"><h2>People: highest and lowest net profit, ${pn}${INFO('Net profit after salary, commission, SEEK ads and the salary-weighted overhead share. The full list is on the People tab.','People')}</h2><div class="rt"><button type="button" class="lnkb" data-gotab="ppl">All ${rows.length} people →</button></div></div>
+  return `<section class="blk" id="sec-ppl"><div class="hd"><h2>People: highest and lowest net profit, ${pn}${INFO('Net profit after salary, commission, SEEK ads and the per-seat overhead share. The full list is on the People tab.','People')}</h2><div class="rt"><button type="button" class="lnkb" data-gotab="ppl">All ${rows.length} people →</button></div></div>
     <div class="tbl"><table class="v2"><thead><tr><th>Person</th><th>GP</th><th>GP to salary</th><th>Net profit</th><th>ROGP</th></tr></thead><tbody>
     ${pick.map(r=>`<tr><td><b style="color:var(--ink)">${esc(r.name)}</b><small>${esc(r.depts.join(', '))}</small></td><td>${F(r.b)}</td><td class="pill">${r.g2s==null?'–':`<span class="st ${mvc(r.g2s)}">${X(r.g2s)}</span>`}</td><td class="${r.np<0?'neg':''}">${F(r.np)}</td><td>${PC(r.rogp)}</td></tr>`).join('')}
     </tbody></table></div></section>`;
@@ -3126,12 +3159,12 @@ function gloPage(){
     ['Fully loaded salary','Base pay, leave and package allowances plus super, payroll tax and WorkCover. Closed months use FoundU pays normalised to a calendar month; the month in progress uses each person\'s pay rate to today. Commission, bonuses and termination payments are not salary.'],
     ['GP to salary','GP ÷ fully loaded salary. Break-even is '+(mm.be?mm.be.toFixed(2)+'×':'set from Xero')+(goal()?' and the target '+mm.tg.toFixed(2)+'×':'')+'. Green at or above target, amber above break-even, red below.'],
     ['Break-even multiple','The GP to salary at which net profit is nil: (fee-team salary + commission accrued + SEEK ads + overhead pool) ÷ fee-team salary, over the last 12 closed months. Over those 12 months, fee departments billing exactly this multiple in total would show NP of $0. In a single month, or for one department, NP differs from billings less break-even when that month\'s overhead or the department\'s own commission and SEEK ads differ from the average; the scorecard shows both. The target is 3.00× for Recruitment and 2.00× for Search and North America.'],
-    ['Commission accrued','The commission each person earns for a quarter on the sales sheet, spread over the quarter\'s months in line with their billings. Until the quarter ends, later billings change the split between its months.'],
+    ['Commission accrued','Each biller\'s quarterly commission: 20% of quarter billings from $70,000 to $110,000 and 30% above $110,000, the same $70,000 threshold for everyone. Managing consultants and the director qualify only when their department\'s quarter billings reach 2.8× its fully loaded cost. People marked NO COMMS on the sales sheet earn none. Spread over the quarter\'s months in line with billings. Until the quarter ends, later billings change the split between its months.'],
     ['Fee earner','Someone on a fee department\'s payroll. Coordinators and support staff count as fee earners in any period they bill, and as desk support when they do not.'],
     ['Billings by people whose cost is elsewhere','The sales sheet block decides where billings count. When someone bills in another department\'s block (for example a director billing in a fee department), the billings count there and their cost stays in their own department or overhead.'],
     ['Direct costs','Fully loaded salaries, commission accrued from the sales sheet and SEEK ads posted by the team.'],
     ['OP (operating profit)','GP less direct costs: what a department or person makes before overhead.'],
-    ['Overhead allocation','Non-payroll operating expenses (interest included) and cost of sales other than SEEK ads and temp (Xero; job advertising for months after the last SEEK ad report stays here until the report is loaded), plus the cost of people with no department and of Senior Leadership, Admin & BD, less recurring other income (Service Income). Shared across the fee departments in proportion to fully loaded salary. Months not yet closed use the average of the last 12 closed months.'],
+    ['Overhead allocation','Non-payroll operating expenses (interest included) and cost of sales other than SEEK ads and temp (Xero; job advertising for months after the last SEEK ad report stays here until the report is loaded), plus the cost of people with no department and of Senior Leadership, Admin & BD, less recurring other income (Service Income). Shared per seat: each person on a fee department\'s payroll is one seat whatever their salary or hours, with starters and leavers counted for the days employed. Billings-only lines carry no seat. Months not yet closed use the average of the last 12 closed months.'],
     ['NP (net profit)','OP less the overhead allocation.'],
     ['ROGP','Return on GP: net profit ÷ GP. The share of each dollar of GP that is left as profit.'],
     ['Budget NP and variance','From the Budget tab once a budget is loaded. Blank, not zero, until then.'],
@@ -3190,7 +3223,7 @@ function deriveTable(ent){
   const r1=(lab,x,cls)=>{const s=esc(lab), cost=x.pay+x.ca+x.sk+x.pool;
     const tP=CALC('Overhead pool, '+s,'',[['Non-payroll operating expenses (Xero)',F(x.opex)],x.int?['of which interest',F(x.int),'g']:null,['Cost of sales other than SEEK, temp and Search',F(x.cos)],
       ['People with no department',F(x.ua)],['Non-fee departments',F(x.nonfee)],['Less recurring other income',F(-x.oth)],['= Overhead pool',F(x.pool),'s']],x.othX?'One-off other income left out: '+F(x.othX)+'.':'');
-    const tB=CALC('Break-even, '+s,'',[['Fee-team salary',F(x.pay)],['Commission accrued (sales sheet)',F(x.ca)],['SEEK ads',F(x.sk)],['Overhead pool',F(x.pool)],['= Cost to cover',F(cost),'s'],['÷ Fee-team salary',F(x.pay)],['= Break-even multiple',(x.be||0).toFixed(2)+'×','s']]);
+    const tB=CALC('Break-even, '+s,'',[['Fee-team salary',F(x.pay)],['Commission accrued',F(x.ca)],['SEEK ads',F(x.sk)],['Overhead pool',F(x.pool)],['= Cost to cover',F(cost),'s'],['÷ Fee-team salary',F(x.pay)],['= Break-even multiple',(x.be||0).toFixed(2)+'×','s']]);
     return `<tr class="${cls||''}"><td>${lab}</td><td>${F(x.pay)}</td><td>${F(x.ca)}</td><td>${F(x.sk)}</td><td${tP}>${F(x.pool)}</td><td>${F(x.oth)}</td><td>${x.pay?X(x.pool/x.pay):'–'}</td><td${tB}>${(x.be||0).toFixed(2)}×</td></tr>`;};
   return `<h3 style="font-size:14.5px;color:var(--ink);margin:18px 0 8px">${esc(g)}</h3><div class="tbl"><table><thead><tr><th>Month</th><th>Fee-team salary</th><th>Commission accrued</th><th>SEEK ads</th><th>Overhead pool</th><th>Other income credited</th><th>Pool ÷ salary</th><th>Break-even</th></tr></thead><tbody>
     ${rows.map(r=>r1(esc(monthLab(r.m)),r,'')).join('')}${t?r1('Rolling '+t.n+' closed months'+((dv.fixed||{})[ent]?' (calculated)':' (adopted, 2 decimals)'),t,'tot'):''}
@@ -3241,7 +3274,7 @@ function railPages(){
     return [{h:(RAIL_ROLE[ROLE()]||'')+' workspace',items:work},{h:'',items:[{id:'glo',t:'Definitions',i:'book',tab:'glo'}]}];
   }
   const fin=[{id:'rep:dash',t:'Month-end report',i:'rep',rep:'dash'},{id:'rep:pl',t:'Profit and loss',i:'fin',rep:'pl'},{id:'rep:bs',t:'Balance sheet',i:'bs',rep:'bs'},
-    {id:'rep:cf',t:'Cash flow',i:'cf',rep:'cf'},{id:'rep:apar',t:'Debtors & creditors',i:'apar',rep:'apar'}]
+    {id:'rep:apar',t:'Debtors & creditors',i:'apar',rep:'apar'}]
     .concat(Object.keys(DATA.ents).length>1?[{id:'cmp',t:'Entity comparison',i:'cmp',ent:'G'}]:[]);
   const other=[{id:'glo',t:'Definitions',i:'book',tab:'glo'}]
     .concat(internal()?[{id:'chk',t:'Data checks',i:'chk',tab:'chk'},{id:'rep:calc',t:'Calculations',i:'calc',rep:'calc'}]:[]);
@@ -3515,7 +3548,7 @@ function leadHome(){
     <div class="g2">${panel('Team workload',pn,wl,plink('dept:'+own[0].name,'Team detail'))}${panel('Upcoming starts','This month and the months ahead.',st,plink('fwd','Forward starts'))}</div>`;
 }
 
-/* ---------- Xero bridge, v2 basis: fee departments' NP after the salary-weighted overhead (26 Nov 2026) ---------- */
+/* ---------- Xero bridge, v2 basis: fee departments' NP after the per-seat overhead (21 Dec 2026) ---------- */
 function npBridge(en){
   if(!en||en==='U'||en==='G'||!DATA.ents[en]) return '';
   const ks=perMonths(), X=(DATA.xero||{})[en]||{}, miss=ks.filter(k=>!X[k]);
@@ -3545,7 +3578,7 @@ function npBridge(en){
     ['Permanent fees: Xero against the sales sheet',x.rev-tRev-sRev-(B-TB),CALC('Permanent fees',pn,[['Xero revenue excluding temp and the Search recharge',F(x.rev-tRev-sRev)],['Less permanent billings (GP), sales sheet',F(-(B-TB))],['= Difference',SG(x.rev-tRev-sRev-(B-TB)),'s']],'Invoice timing against start-date crediting, credit notes and sales sheet errors. Xero: '+rest(x.L.rev)+'.')],
     ['W&amp;Co Search recharge (income less cost, passed through)',sRev-sCos,''],
     ['Cost of sales other than temp, Search and SEEK ads',-(x.cos-tCos-sCos)+AD,CALC('Other cost of sales',pn,[['Xero cost of sales excluding temp and Search',F(-(x.cos-tCos-sCos))],['Add back SEEK ads already in the divisions',F(AD)],['= Difference',SG(-(x.cos-tCos-sCos)+AD),'s']],'Xero: '+rest(x.L.cos)+'.')],
-    ['Wages and on-costs: dashboard against Xero',C+CA+UA-x.ppl,CALC('Wages and on-costs',pn,[['Cost of employment, all departments',F(C)],['People with no department',F(UA)],['Commission accrued (sales sheet)',F(CA)],['Less Xero wages, super, payroll tax, WorkCover and commission',F(-x.ppl)],['= Difference',SG(C+UA+CA-x.ppl),'s']],'Normalised pays and Settings rates against Xero as posted; commission accrued against commission paid.')]];
+    ['Wages and on-costs: dashboard against Xero',C+CA+UA-x.ppl,CALC('Wages and on-costs',pn,[['Cost of employment, all departments',F(C)],['People with no department',F(UA)],['Commission accrued',F(CA)],['Less Xero wages, super, payroll tax, WorkCover and commission',F(-x.ppl)],['= Difference',SG(C+UA+CA-x.ppl),'s']],'Normalised pays and Settings rates against Xero as posted; commission accrued against commission paid.')]];
   const total=rows.reduce((t,r)=>t+r[1],0), resid=x.np-total;
   const info='Reconciles the fee departments\' net profit (the Divisions tab) to Xero net profit. The overhead allocation is added back in full, so the Xero costs and all other income follow as their own lines; temp is compared with the temp GP already in the divisions, and the dashboard\'s payroll and billings differ from the ledger by timing.';
   return `<section class="blk"><div class="hd"><h2>Divisions to Xero net profit${INFO(info)}</h2><div class="rt">${pn}</div></div>
@@ -3615,7 +3648,7 @@ function deptMonthly(ents){
 function deptLineSection(ents,note){
   const D=deptMonthly(ents), single=ents.length===1&&ents[0]!=='G', q=isQ(PER);
   const ref=LM==='m'&&single&&DATA.ents[ents[0]]?(()=>{const s=ENT;ENT=ents[0];const v=M().be;ENT=s;return v;})():null;
-  const info='Each fee department over '+winWhat()+'. Billings (GP) from the sales sheet; GP to salary is billings ÷ fully loaded employment cost; net profit is billings less commission, cost, a salary-weighted share of overhead and SEEK ads posted.'+(MODE==='live'?' The current month is to date and drawn dashed.':' Finished months only.')+(note||'');
+  const info='Each fee department over '+winWhat()+'. Billings (GP) from the sales sheet; GP to salary is billings ÷ fully loaded employment cost; net profit is billings less commission, cost, a per-seat share of overhead and SEEK ads posted.'+(MODE==='live'?' The current month is to date and drawn dashed.':' Finished months only.')+(note||'');
   return `<section class="blk"><div class="hd"><h2>Departments, ${q?'quarter by quarter':'month by month'}${INFO(info)}</h2><div class="rt"><span class="mut" style="margin-right:12px">${esc(winName())}</span>${lmTog()}</div></div>
     <div class="chc">${mLine(D,LM,{ref,refLab:ref!=null?'Break-even '+ref.toFixed(2)+'×':''})}</div></section>`;
 }
@@ -3817,7 +3850,7 @@ function cashPanel(){
     (B?row('Cash at bank',F(B.T.bank),'',B.T.bank<0?'neg':''):'')
     +(A?row('Debtors',F(ar),A.ar.n+' invoices')
       +row('of which over 60 days',F(o60),ar?PC(o60/ar):'',o60>0?'neg':'')+row('Creditors',F(ap),A.ap.n+' bills'):'')
-    +`<p class="fnote">${plink('rep:cf','Cash flow')} &nbsp; ${plink('rep:apar','Debtors and creditors')}</p>`);
+    +`<p class="fnote">${plink('rep:apar','Debtors and creditors')}</p>`);
 }
 
 /* plain-English lines under the headline figures (live pages) */
@@ -3890,14 +3923,13 @@ body.xstatic .xp-top a{color:var(--deep);text-decoration:none;font-weight:600}
 @media print{body.xstatic{background:#fff}body.xstatic .xp-top{display:none}body.xstatic .xp-cover,body.xstatic .xp-page{border:0;box-shadow:none;border-radius:0;padding:0;margin:0}body.xstatic .xr{max-width:none}.xr .xp-page{break-before:page}.xr .blk>.hd,.xr .xp-h,.xr .xp-lede{break-after:avoid}.xr .chc,.xr .kpis{break-inside:avoid}}
 .xr .xp-top a{pointer-events:auto;color:var(--deep)!important}`; }
 function xpSections(withCalc){
-  const L=[{id:'dash',t:'Summary',d:'Headline results for the period, the trend against the months before, cash and debtors.'}];
+  const L=[{id:'dash',t:'Summary',d:'Headline results for the period, the trend against the months before, the department scorecard and debtors.'}];
   if(ENT==='U') L.push({id:'usa',t:'Recruiters',d:'Permanent fees against fully loaded payroll cost for each recruiter, with GP to salary and return on GP. US dollars.'});
   else if(ENT==='G') L.push({id:'grp',t:'Entities',d:'Each entity side by side in A$, against its own break-even and target multiples.'});
-  else L.push({id:'div',t:'Divisions',d:'GP to net profit for each division: direct costs, then a share of overhead in proportion to fully loaded salary.'},
+  else L.push({id:'div',t:'Divisions',d:'GP to net profit for each division: direct costs, then a share of overhead per seat, and the departments with temps apportioned by client.'},
               {id:'ppl',t:'People',d:'Each fee earner\'s GP, fully loaded salary, commission, overhead share, net profit and return on GP.'});
   L.push({id:'pl',t:'Profit and loss',d:'The Xero profit and loss for the period, with the comparative period and the year to date.'},
     {id:'bs',t:'Balance sheet',d:'The Xero balance sheet at the end of the period.'},
-    {id:'cf',t:'Cash flow',d:'Cash received and paid in the period, from Xero, reconciled to the movement in cash at bank.'},
     {id:'apar',t:'Debtors and creditors',d:'Amounts owed to and by the business at the end of the period, by age, from Xero.'});
   if(withCalc) L.push({id:'calc',t:'How the numbers are calculated',d:'The sources, multiples and reconciliations behind the figures.'});
   return L;
